@@ -1,0 +1,13 @@
+{
+  "name": "LUXTOR",
+  "short_name": "LUXTOR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05010a",
+  "theme_color": "#05010a",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

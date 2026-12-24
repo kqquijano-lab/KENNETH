@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>LUXTOR</title>
+<meta name="claude:search" content="LUXTOR car dashboard: a branded Android head-unit home screen with a large live clock over a purple neon cloud wallpaper, frosted liquid-glass app buttons that open apps like Maps, Waze, Spotify and YouTube, and the Luxtor wordmark. Also called a car launcher, car home screen, or auto dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#05010a">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; width:100%; overflow:hidden; background:#05010a; }
+  body {
+    font-family:'Poppins',-apple-system,system-ui,sans-serif;
+    color:#fff; -webkit-font-smoothing:antialiased; user-select:none;
+  }
+  a { text-decoration:none; color:inherit; }
+  .stage { position:fixed; inset:0; }
+
+  .bg, .bg-front {
+    position:absolute; inset:0;
+    background-image:url('wallpaper.jpg');
+    background-size:cover; background-position:center 50%;
+  }
+  .bg { z-index:1; }
+  .bg-front {
+    z-index:3;
+    -webkit-mask-image:linear-gradient(to bottom, transparent 0%, transparent 38%, rgba(0,0,0,.55) 48%, #000 60%, #000 100%);
+            mask-image:linear-gradient(to bottom, transparent 0%, transparent 38%, rgba(0,0,0,.55) 48%, #000 60%, #000 100%);
+  }
+  .vignette {
+    position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:
+      radial-gradient(130% 80% at 50% 26%, rgba(0,0,0,0) 38%, rgba(0,0,0,.4) 100%),
+      linear-gradient(to bottom, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 60%, rgba(5,1,10,.55) 100%);
+  }
+
+  /* Brand bar */
+  .brand {
+    position:absolute; z-index:5; top:3.2vh; left:4vw;
+    display:flex; align-items:center; gap:1.4vw;
+  }
+  .brand .mark {
+    font-weight:900; font-size:3.4vh; letter-spacing:.7vh;
+    background:linear-gradient(90deg,#fff, #e8d9ff 55%, #ffb780);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 2px 18px rgba(0,0,0,.35);
+  }
+  .brand .dot { width:1.1vh; height:1.1vh; border-radius:50%; background:#ff7a3c; box-shadow:0 0 12px #ff7a3c; }
+
+  /* Clock between bg(1) and bg-front(3) */
+  .clockwrap {
+    position:absolute; z-index:2; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    padding-top:12vh; text-align:center;
+  }
+  .date { font-weight:500; font-size:2.4vh; letter-spacing:.2vh; color:rgba(255,255,255,.92); text-shadow:0 1px 10px rgba(0,0,0,.5); }
+  .time {
+    font-weight:900; font-size:19vh; line-height:.95; letter-spacing:-.3vh;
+    font-variant-numeric:tabular-nums; text-shadow:0 2px 40px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.4);
+  }
+  .time .colon { opacity:.92; }
+
+  /* App dock */
+  .dock {
+    position:absolute; z-index:6; left:0; right:0; bottom:3.4vh;
+    display:flex; gap:1.6vw; justify-content:center; align-items:flex-end;
+    padding:0 4vw; flex-wrap:nowrap;
+  }
+  .app {
+    flex:1 1 0; max-width:15vw; min-width:0;
+    display:flex; flex-direction:column; align-items:center; gap:1vh;
+  }
+  .tile {
+    width:100%; aspect-ratio:1.18/1; border-radius:2.4vh;
+    display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+    background:linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.055));
+    -webkit-backdrop-filter:blur(24px) saturate(160%); backdrop-filter:blur(24px) saturate(160%);
+    border:1px solid rgba(255,255,255,.22);
+    box-shadow:0 1.2vh 3vh rgba(0,0,0,.4), inset 0 1px 1px rgba(255,255,255,.4);
+    transition:transform .12s ease;
+  }
+  .tile::before {
+    content:""; position:absolute; left:0; right:0; top:0; height:52%;
+    background:linear-gradient(to bottom, rgba(255,255,255,.26), rgba(255,255,255,0)); pointer-events:none;
+  }
+  .app:active .tile { transform:scale(.94); }
+  .tile svg { width:46%; height:46%; }
+  .tile .accent { position:absolute; inset:0; opacity:.9; mix-blend-mode:normal; }
+  .app .lbl { font-size:1.9vh; font-weight:500; color:rgba(255,255,255,.95); text-shadow:0 1px 8px rgba(0,0,0,.6); white-space:nowrap; }
+
+  /* per-app tint */
+  .t-maps  { background:linear-gradient(135deg,#4a8cff55,#1f5fff22); }
+  .t-waze  { background:linear-gradient(135deg,#33d6ff55,#17a3cc22); }
+  .t-spot  { background:linear-gradient(135deg,#1ed76055,#0e8f3e22); }
+  .t-yt    { background:linear-gradient(135deg,#ff404055,#b3000022); }
+  .t-ytm   { background:linear-gradient(135deg,#ff595955,#cc000022); }
+  .t-wa    { background:linear-gradient(135deg,#25d36655,#0e8f4e22); }
+  .t-set   { background:linear-gradient(135deg,#9aa3b255,#5b6472 22); }
+  .t-phone { background:linear-gradient(135deg,#3ddc8455,#1b9e5c22); }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="bg"></div>
+    <div class="vignette"></div>
+
+    <div class="brand"><span class="dot"></span><span class="mark">LUXTOR</span></div>
+
+    <div class="clockwrap">
+      <div class="date" id="date">—</div>
+      <div class="time" id="time">00<span class="colon">:</span>00</div>
+    </div>
+
+    <div class="bg-front"></div>
+
+    <div class="dock">
+      <a class="app" href="intent://#Intent;package=com.google.android.apps.maps;end">
+        <div class="tile t-maps"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6" fill="#fff" stroke="none"/></svg></div>
+        <span class="lbl">Maps</span>
+      </a>
+      <a class="app" href="intent://#Intent;package=com.waze;end">
+        <div class="tile t-waze"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3a8 8 0 0 0-8 8v3.5A2.5 2.5 0 0 0 6.5 17H7a3 3 0 0 0 6 0 3 3 0 0 0 5.6-1.5A5.5 5.5 0 0 0 20 11a8 8 0 0 0-8-8zm-2.5 7A1.1 1.1 0 1 1 9.5 8 1.1 1.1 0 0 1 9.5 10zm5 0A1.1 1.1 0 1 1 14.5 8 1.1 1.1 0 0 1 14.5 10z"/></svg></div>
+        <span class="lbl">Waze</span>
+      </a>
+      <a class="app" href="intent://#Intent;package=com.spotify.music;end">
+        <div class="tile t-spot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.4" opacity=".5"/><path d="M7.5 9.5c3-.8 6-.5 8.5 1"/><path d="M8 12.5c2.4-.6 4.8-.3 6.8 1"/><path d="M8.3 15.3c1.9-.5 3.7-.2 5.2.8"/></svg></div>
+        <span class="lbl">Spotify</span>
+      </a>
+      <a class="app" href="intent://#Intent;package=com.google.android.youtube;end">
+        <div class="tile t-yt"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 12c0-2.2.2-3.3.5-3.9.3-.6.9-1 1.6-1.1C7.6 6.8 12 6.8 12 6.8s4.4 0 5.9.2c.7.1 1.3.5 1.6 1.1.3.6.5 1.7.5 3.9s-.2 3.3-.5 3.9c-.3.6-.9 1-1.6 1.1-1.5.2-5.9.2-5.9.2s-4.4 0-5.9-.2c-.7-.1-1.3-.5-1.6-1.1C4.2 15.3 4 14.2 4 12z"/><path d="M10.4 14.3l4-2.3-4-2.3z" fill="#b30000"/></svg></div>
+        <span class="lbl">YouTube</span>
+      </a>
+      <a class="app" href="intent://#Intent;package=com.whatsapp;end">
+        <div class="tile t-wa"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3zm0 2a7 7 0 0 1 5.9 10.8l-.3.4.6 2-2.1-.6-.4.2A7 7 0 1 1 12 5zm-2.3 3.2c-.2 0-.5 0-.7.3-.2.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.7 4.2 3.6 2 .8 2.4.7 2.9.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.7-.3s-1.1-.5-1.3-.6c-.2-.1-.4-.1-.5.1l-.6.8c-.1.1-.2.1-.4 0-.2-.1-.9-.3-1.7-1-.6-.6-1-1.2-1.2-1.4-.1-.2 0-.3.1-.4l.3-.4c.1-.1.1-.2.2-.4 0-.1 0-.3 0-.4l-.6-1.5c-.2-.4-.3-.4-.5-.4z"/></svg></div>
+        <span class="lbl">WhatsApp</span>
+      </a>
+      <a class="app" href="intent:#Intent;action=android.intent.action.DIAL;end">
+        <div class="tile t-phone"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 3.5 8.9 3.9l1.2 3.4-1.7 1.3a11 11 0 0 0 4 4l1.3-1.7 3.4 1.2.4 2.3c0 .6-.4 1.3-1.1 1.6a8 8 0 0 1-3.9.3C11 19.5 6 16 4.2 11.5a8 8 0 0 1-.3-3.9C4.2 6 4.9 5.5 5.5 5.5z"/></svg></div>
+        <span class="lbl">Teléfono</span>
+      </a>
+      <a class="app" href="intent:#Intent;action=android.settings.SETTINGS;end">
+        <div class="tile t-set"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg></div>
+        <span class="lbl">Ajustes</span>
+      </a>
+    </div>
+  </div>
+
+<script>
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  function tick(){
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('time').innerHTML = h + '<span class="colon">:</span>' + m;
+    document.getElementById('date').textContent = cap(DIAS[now.getDay()]) + ', ' + now.getDate() + ' de ' + MESES[now.getMonth()];
+  }
+  tick(); setInterval(tick, 1000);
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
