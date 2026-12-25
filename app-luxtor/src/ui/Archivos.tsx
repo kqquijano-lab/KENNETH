@@ -75,9 +75,9 @@ export function Archivos({ orden, modulo, editable, recargar }: {
             {a.tipo === 'foto' ? (
               <Image source={{ uri: a.url, cacheKey: a.id }} style={{ height: 230, backgroundColor: C.campo }} contentFit="cover" />
             ) : a.tipo === 'video' ? (
-              <View style={e.video}><Ionicons name="play-circle" size={64} color={C.naranja} /><T>Ver video</T></View>
+              <View style={e.video}><Ionicons name="play-circle" size={64} color={C.ambar} /><T>Ver video</T></View>
             ) : (
-              <View style={e.doc}><Ionicons name="document-text" size={28} color={C.moradoClaro} /><T v="fuerte" style={{ flex: 1 }}>{a.nombre}</T></View>
+              <View style={e.doc}><Ionicons name="document-text" size={28} color={C.acentoClaro} /><T v="fuerte" style={{ flex: 1 }}>{a.nombre}</T></View>
             )}
           </Pressable>
           <View style={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>

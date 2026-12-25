@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CHECKLIST_BASE, SERVICIOS, SUCURSALES } from './catalogo';
+import { CHECKLIST_BASE, SUCURSALES } from './catalogo';
 import type { Archivo, Evento, FotoGaleria, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
 import { enDias, normalizar } from './util';
 
@@ -70,9 +70,7 @@ function semilla(): BD {
       { id: 'e5', ordenId: 'o2', estado: 'entregado', creado: hace(24 * 89) },
       { id: 'e6', ordenId: 'o3', estado: 'recibido', creado: hace(2) },
     ],
-    fototeca: ['Barra LED', 'Polarizado', 'Car audio', 'Neblineras']
-      .filter((c) => SERVICIOS.includes(c))
-      .map((categoria, i) => ({ id: `f${i}`, titulo: `Ejemplo: ${categoria.toLowerCase()}`, vehiculo: 'Sube aquí una foto real', categoria, url: '' })),
+    fototeca: [],
   };
 }
 

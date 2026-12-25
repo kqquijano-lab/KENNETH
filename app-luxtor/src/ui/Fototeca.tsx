@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { SERVICIOS } from '../lib/catalogo';
+import { SERVICIOS, TIENDA } from '../lib/catalogo';
 import { deGaleria } from '../lib/elegir';
 import { repo } from '../lib/repo';
 import type { ArchivoLocal } from '../lib/tipos';
-import { avisar, useAccion, useCarga } from '../lib/util';
-import { Boton, Campo, Cargando, Chip, Chips, FotoCarro, Pantalla, T, Tarjeta, Vacio } from './base';
+import { TRABAJOS_WEB } from '../lib/trabajosWeb';
+import { abrir, avisar, useAccion, useCarga } from '../lib/util';
+import { Boton, Campo, Chip, Chips, FotoCarro, Pantalla, T, Tarjeta } from './base';
 
 export function Fototeca({ editable }: { editable?: boolean }) {
   const { datos, error, cargando, recargar } = useCarga(repo.fototeca);
@@ -14,9 +15,17 @@ export function Fototeca({ editable }: { editable?: boolean }) {
   const [foto, setFoto] = useState<ArchivoLocal | null>(null);
   const [f, setF] = useState({ titulo: '', vehiculo: '', categoria: SERVICIOS[0] });
   const { ocupado, correr } = useAccion();
-  const categorias = [...new Set(datos?.map((x) => x.categoria))];
+  // Primero lo publicado desde la app; después lo que ya está en la página, agrupado por marca.
+  const todas = [
+    ...(datos ?? []).map((x) => ({ ...x, abrir: () => router.push({ pathname: '/visor', params: { url: x.url, tipo: 'foto', nota: x.titulo } }) })),
+    ...TRABAJOS_WEB.map((x) => ({
+      id: x.pagina, titulo: x.nombre, vehiculo: 'Ver galería', categoria: x.nombre.split(' ')[0], url: x.foto,
+      abrir: () => abrir(`${TIENDA}/pages/${x.pagina}`),
+    })),
+  ];
+  const categorias = [...new Set(todas.map((x) => x.categoria))];
   const activa = categorias.includes(filtro) ? filtro : '';
-  const lista = datos?.filter((x) => !activa || x.categoria === activa);
+  const lista = todas.filter((x) => !activa || x.categoria === activa);
 
   const publicar = () => {
     if (!f.titulo.trim()) return avisar('Falta el título', 'Escribe qué trabajo se ve en la foto.');
@@ -47,23 +56,19 @@ export function Fototeca({ editable }: { editable?: boolean }) {
           <Boton titulo="Cancelar" tipo="linea" onPress={() => setFoto(null)} desactivado={ocupado} />
         </Tarjeta>
       ) : null}
-      {categorias.length > 1 ? (
-        <Chips>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
           <Chip titulo="Todas" activo={!activa} onPress={() => setFiltro('')} />
           {categorias.map((c) => <Chip key={c} titulo={c} activo={activa === c} onPress={() => setFiltro(c)} />)}
-        </Chips>
-      ) : null}
-      {!datos && !error ? <Cargando /> : null}
-      {lista?.length === 0 ? <Vacio icono="images-outline" titulo="Todavía no hay fotos" /> : null}
+      </ScrollView>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {lista?.map((x) => (
+        {lista.map((x) => (
           <Tarjeta
             key={x.id}
             etiqueta={x.titulo}
             style={{ padding: 0, gap: 0, overflow: 'hidden', flexBasis: 150, flexGrow: 1 }}
-            onPress={x.url ? () => router.push({ pathname: '/visor', params: { url: x.url, tipo: 'foto', nota: x.titulo } }) : undefined}
+            onPress={x.abrir}
           >
-            <FotoCarro url={x.url || null} alto={130} />
+            <FotoCarro url={x.url} alto={130} />
             <View style={{ padding: 12 }}>
               <T v="fuerte">{x.titulo}</T>
               <T v="suave">{x.vehiculo}</T>

@@ -1,16 +1,16 @@
 import type { Estado } from '../lib/tipos';
 
-// Colores tomados del ícono de LUXTOR. Cambia la marca aquí y cambia en toda la app.
+// Colores de luxtor.gt. Cambia la marca aquí y cambia en toda la app.
 export const C = {
-  fondo: '#07030f',
-  tarjeta: '#140c24',
-  campo: '#1d1333',
-  borde: '#2e2149',
-  morado: '#6b3df0',
-  moradoClaro: '#b9a2ff',
-  naranja: '#ff7a3c',
+  fondo: '#070607',
+  tarjeta: '#171415',
+  campo: '#231e20',
+  borde: '#3b3336',
+  acento: '#e60012',
+  acentoClaro: '#ff5a4d',
+  ambar: '#ef8027',
   texto: '#ffffff',
-  suave: '#b3a8c9',
+  suave: '#b9b2b0',
   verde: '#4ade95',
   rojo: '#ff6b7a',
 };
@@ -18,8 +18,8 @@ export const C = {
 export const colorEstado: Record<Estado, string> = {
   recibido: '#8fc7ff',
   diagnostico: '#ffd166',
-  en_proceso: C.naranja,
-  control: C.moradoClaro,
+  en_proceso: C.ambar,
+  control: '#c9a6ff',
   listo: C.verde,
   entregado: C.suave,
 };
@@ -28,5 +28,4 @@ export const F = {
   normal: 'Poppins_400Regular',
   medio: 'Poppins_500Medium',
   fuerte: 'Poppins_600SemiBold',
-  marca: 'Poppins_900Black',
 };

@@ -52,7 +52,7 @@ export function PantallaPerfil() {
       <Boton titulo="Política de privacidad" tipo="linea" icono="shield-checkmark-outline" onPress={() => abrir(PRIVACIDAD)} />
       <Boton titulo="Cerrar sesión" tipo="linea" icono="log-out-outline" onPress={salir} />
       <Boton titulo="Eliminar mi cuenta" tipo="peligro" icono="trash-outline" onPress={eliminar} />
-      <View style={{ alignItems: 'center', paddingTop: 16 }}><Marca tamano={18} /></View>
+      <View style={{ alignItems: 'center', paddingTop: 16 }}><Marca ancho={130} /></View>
     </Pantalla>
   );
 }

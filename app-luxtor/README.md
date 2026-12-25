@@ -54,6 +54,7 @@ Cada vehículo recibe un código de un solo uso. El cliente escribe la placa y e
 | --- | --- |
 | Colores y letra | `src/ui/tema.ts` |
 | Servicios, checklist, WhatsApp | `src/lib/catalogo.ts` |
+| Trabajos de la página en la fototeca | `src/lib/trabajosWeb.ts` |
 | Sucursales | tabla `sucursales` en Supabase (demo: `catalogo.ts`) |
 | Secciones de la tienda | `src/app/cliente/productos.tsx` |
 

@@ -8,6 +8,7 @@ import { useSesion } from '../lib/sesion';
 import type { Perfil } from '../lib/tipos';
 import { avisar, useAccion } from '../lib/util';
 import { Boton, Campo, Marca, Pantalla, T, Tarjeta } from '../ui/base';
+import { C } from '../ui/tema';
 
 export default function Entrar() {
   const { setPerfil } = useSesion();
@@ -36,16 +37,16 @@ export default function Entrar() {
     <View style={{ flex: 1 }}>
       <Pantalla conTabs>
         <LinearGradient
-          colors={['#07030f', '#2c1470', '#a5237c', '#ff7a3c']}
-          locations={[0, 0.5, 0.85, 1]}
+          colors={['#070607', '#3a0508', '#b80b0b']}
+          locations={[0, 0.65, 1]}
           style={est.portada}
         >
-          <Marca tamano={34} />
-          <T style={{ marginTop: 10 }}>Sigue tu carro desde que entra al taller hasta que te lo entregamos.</T>
+          <Marca ancho={250} />
+          <T style={{ textAlign: 'center' }}>Sigue tu carro desde que entra al taller hasta que te lo entregamos.</T>
         </LinearGradient>
 
         {ES_DEMO ? (
-          <Tarjeta style={{ borderColor: '#ff7a3c' }}>
+          <Tarjeta style={{ borderColor: C.ambar }}>
             <T v="seccion">Modo demostración</T>
             <T v="suave">Datos de ejemplo guardados solo en este teléfono.</T>
             <Boton titulo="Entrar como cliente" icono="person-outline" onPress={() => correr(async () => listo(await repo.entrar(DEMO_CLIENTE, '')))} />
@@ -71,5 +72,5 @@ export default function Entrar() {
   );
 }
 const est = StyleSheet.create({
-  portada: { borderRadius: 22, padding: 22, paddingBottom: 90 },
+  portada: { borderRadius: 22, padding: 22, gap: 14, alignItems: 'center' },
 });

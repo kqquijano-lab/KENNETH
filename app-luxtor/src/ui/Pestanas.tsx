@@ -10,7 +10,8 @@ export function Pestanas({ pestanas }: { pestanas: { ruta: string; titulo: strin
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: C.naranja,
+        sceneStyle: { backgroundColor: C.fondo },
+        tabBarActiveTintColor: C.ambar,
         tabBarInactiveTintColor: C.suave,
         tabBarStyle: { backgroundColor: C.tarjeta, borderTopColor: C.borde, height: 62 + bottom, paddingTop: 4 },
         tabBarLabelStyle: { fontFamily: F.medio, fontSize: 10, lineHeight: 15 },

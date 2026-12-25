@@ -18,12 +18,12 @@ export function RutaCorta({ estado }: { estado: Estado }) {
     >
       {ESTADOS.map((e, n) => (
         <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', flexGrow: n ? 1 : 0, flexBasis: n ? 0 : 'auto' }}>
-          {n ? <View style={{ flex: 1, height: 3, backgroundColor: n <= i ? C.morado : C.borde }} /> : null}
+          {n ? <View style={{ flex: 1, height: 3, backgroundColor: n <= i ? C.acento : C.borde }} /> : null}
           <View
             style={
               n === i
-                ? { width: 16, height: 16, borderRadius: 8, backgroundColor: C.naranja }
-                : { width: 8, height: 8, borderRadius: 4, backgroundColor: n < i ? C.morado : C.borde }
+                ? { width: 16, height: 16, borderRadius: 8, backgroundColor: C.ambar }
+                : { width: 8, height: 8, borderRadius: 4, backgroundColor: n < i ? C.acento : C.borde }
             }
           />
         </View>
@@ -44,11 +44,11 @@ export function RutaCompleta({ estado, eventos }: { estado: Estado; eventos: Eve
               <View
                 style={{
                   width: n === i ? 16 : 10, height: n === i ? 16 : 10, borderRadius: 8, marginTop: n === i ? 3 : 6,
-                  backgroundColor: n === i ? C.naranja : n < i ? C.morado : C.borde,
+                  backgroundColor: n === i ? C.ambar : n < i ? C.acento : C.borde,
                 }}
               />
               {n < ESTADOS.length - 1 ? (
-                <View style={{ flex: 1, width: 3, marginTop: 3, backgroundColor: n < i ? C.morado : C.borde }} />
+                <View style={{ flex: 1, width: 3, marginTop: 3, backgroundColor: n < i ? C.acento : C.borde }} />
               ) : null}
             </View>
             <View style={{ flex: 1, paddingBottom: 12 }}>

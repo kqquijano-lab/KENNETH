@@ -1,19 +1,22 @@
 import {
-  Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_900Black, useFonts,
+  Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, useFonts,
 } from '@expo-google-fonts/poppins';
-import { Stack } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { ProveedorSesion, esPersonal, useSesion } from '../lib/sesion';
 import { Cargando } from '../ui/base';
 import { C, F } from '../ui/tema';
 
+// Evita destellos claros al cambiar de pantalla.
+const TEMA = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.fondo, card: C.fondo, primary: C.acento } };
+
 export default function Raiz() {
-  const [listas, falla] = useFonts({ Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_900Black });
+  const [listas, falla] = useFonts({ Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold });
   return (
     <ProveedorSesion>
       <StatusBar style="light" />
-      {listas || falla ? <Navegacion /> : <View style={{ flex: 1, backgroundColor: C.fondo }} />}
+      {listas || falla ? <ThemeProvider value={TEMA}><Navegacion /></ThemeProvider> : <View style={{ flex: 1, backgroundColor: C.fondo }} />}
     </ProveedorSesion>
   );
 }

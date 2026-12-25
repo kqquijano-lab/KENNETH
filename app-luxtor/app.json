@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#07030f",
+    "backgroundColor": "#070607",
     "ios": {
       "bundleIdentifier": "gt.luxtor.app",
       "supportsTablet": true,
@@ -18,7 +18,7 @@
     "android": {
       "package": "gt.luxtor.app",
       "adaptiveIcon": {
-        "backgroundColor": "#12092b",
+        "backgroundColor": "#070607",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -47,8 +47,8 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 220,
-          "backgroundColor": "#07030f"
+          "imageWidth": 280,
+          "backgroundColor": "#070607"
         }
       ]
     ]

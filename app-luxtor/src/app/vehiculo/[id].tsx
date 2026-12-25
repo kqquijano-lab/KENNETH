@@ -55,7 +55,7 @@ export default function Vehiculo() {
                 {v.codigo ? (
                   <>
                     <T v="suave">El cliente crea su cuenta en la app, toca “Agregar mi carro” y escribe la placa y este código. Sirve una sola vez.</T>
-                    <T selectable style={{ fontSize: 26, lineHeight: 36, letterSpacing: 4, color: C.naranja }}>{v.codigo}</T>
+                    <T selectable style={{ fontSize: 26, lineHeight: 36, letterSpacing: 4, color: C.ambar }}>{v.codigo}</T>
                     {v.clienteTelefono ? (
                       <Boton titulo="Enviar por WhatsApp" icono="logo-whatsapp" onPress={() => whatsapp(v.clienteTelefono,
                         `Hola${v.clienteNombre ? ` ${v.clienteNombre}` : ''}, ya puedes seguir tu ${nombreCarro(v)} en la app de Luxtor. En “Agregar mi carro” escribe la placa ${v.placa} y el código ${v.codigo}.`)} />

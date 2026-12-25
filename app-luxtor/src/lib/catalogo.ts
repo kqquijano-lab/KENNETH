@@ -25,6 +25,7 @@ export const ESTADOS_ITEM: { id: EstadoItem; nombre: string }[] = [
 
 /** Servicios que se ofrecen al crear una orden y como categorías de la fototeca. */
 export const SERVICIOS = [
+  'Silvines',
   'Iluminación LED',
   'Neblineras',
   'Barra LED',
@@ -34,6 +35,7 @@ export const SERVICIOS = [
   'Polarizado',
   'Aire acondicionado',
   'Tratamiento químico',
+  'Fibra de carbono',
 ];
 
 /** Checklist con el que nace cada orden. Edita esta lista para cambiarlo. */

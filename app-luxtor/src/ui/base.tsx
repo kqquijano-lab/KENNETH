@@ -50,7 +50,7 @@ export function Pantalla({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         refreshControl={
-          onRecargar ? <RefreshControl refreshing={!!cargando} onRefresh={onRecargar} tintColor={C.naranja} /> : undefined
+          onRecargar ? <RefreshControl refreshing={!!cargando} onRefresh={onRecargar} tintColor={C.ambar} /> : undefined
         }
         contentContainerStyle={{
           padding: 20, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center',
@@ -100,7 +100,7 @@ export function Boton({ titulo, onPress, tipo = 'lleno', icono, ocupado, desacti
       onPress={onPress}
       style={({ pressed }) => [
         s.boton,
-        tipo === 'lleno' ? { backgroundColor: C.morado } : { borderWidth: 1, borderColor: tipo === 'peligro' ? C.rojo : C.borde },
+        tipo === 'lleno' ? { backgroundColor: C.acento } : { borderWidth: 1, borderColor: tipo === 'peligro' ? C.rojo : C.borde },
         (pressed || desactivado) && { opacity: 0.55 },
         style,
       ]}
@@ -126,7 +126,7 @@ export function Campo({ etiqueta, ayuda, style, ...p }: ComponentProps<typeof Te
   );
 }
 
-export function Chip({ titulo, activo, onPress, color = C.morado }: {
+export function Chip({ titulo, activo, onPress, color = C.acento }: {
   titulo: string; activo: boolean; onPress: () => void; color?: string;
 }) {
   return (
@@ -137,7 +137,7 @@ export function Chip({ titulo, activo, onPress, color = C.morado }: {
       hitSlop={4}
       style={[s.chip, activo && { backgroundColor: color, borderColor: color }]}
     >
-      <Text style={{ fontFamily: F.medio, fontSize: 14, color: activo && color !== C.morado ? C.fondo : C.texto }}>{titulo}</Text>
+      <Text style={{ fontFamily: F.medio, fontSize: 14, color: activo && color !== C.acento ? C.fondo : C.texto }}>{titulo}</Text>
     </Pressable>
   );
 }
@@ -157,7 +157,7 @@ export function Etiqueta({ estado }: { estado: Estado }) {
 export function Vacio({ icono, titulo, texto, children }: { icono: Icono; titulo: string; texto?: string; children?: ReactNode }) {
   return (
     <Tarjeta style={{ alignItems: 'center', paddingVertical: 28, gap: 8 }}>
-      <Ionicons name={icono} size={34} color={C.moradoClaro} />
+      <Ionicons name={icono} size={34} color={C.acentoClaro} />
       <T v="fuerte" style={{ textAlign: 'center' }}>{titulo}</T>
       {texto ? <T v="suave" style={{ textAlign: 'center' }}>{texto}</T> : null}
       {children}
@@ -167,13 +167,13 @@ export function Vacio({ icono, titulo, texto, children }: { icono: Icono; titulo
 
 export const Cargando = () => (
   <View style={{ paddingVertical: 48 }}>
-    <ActivityIndicator color={C.naranja} size="large" accessibilityLabel="Cargando" />
+    <ActivityIndicator color={C.ambar} size="large" accessibilityLabel="Cargando" />
   </View>
 );
 
 export const Placa = ({ children }: { children: string }) => (
   <View style={s.placa}>
-    <Text style={{ fontFamily: F.fuerte, fontSize: 14, letterSpacing: 1, color: '#12101a' }}>{children}</Text>
+    <Text style={{ fontFamily: F.fuerte, fontSize: 14, letterSpacing: 1, color: '#171415' }}>{children}</Text>
   </View>
 );
 
@@ -191,11 +191,8 @@ export function FotoCarro({ url, alto, style }: { url: string | null; alto: numb
   );
 }
 
-export const Marca = ({ tamano = 28 }: { tamano?: number }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: tamano * 0.35 }} accessible accessibilityLabel="Luxtor">
-    <View style={{ width: tamano * 0.34, height: tamano * 0.34, borderRadius: tamano, backgroundColor: C.naranja }} />
-    <Text style={{ fontFamily: F.marca, fontSize: tamano, letterSpacing: tamano * 0.16, color: C.texto }}>LUXTOR</Text>
-  </View>
+export const Marca = ({ ancho }: { ancho: number }) => (
+  <Image source={require('../../assets/logo.png')} style={{ width: ancho, height: ancho * 0.565 }} contentFit="contain" accessibilityLabel="Luxtor Guatemala" />
 );
 
 const s = StyleSheet.create({
@@ -203,5 +200,5 @@ const s = StyleSheet.create({
   boton: { minHeight: 50, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   campo: { minHeight: 50, borderRadius: 14, borderWidth: 1, borderColor: C.borde, backgroundColor: C.campo, color: C.texto, paddingHorizontal: 14, paddingVertical: 12, fontFamily: F.normal, fontSize: 16 },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: C.borde, backgroundColor: C.campo },
-  placa: { backgroundColor: '#f4f1fa', borderRadius: 6, paddingHorizontal: 9, paddingVertical: 2, alignSelf: 'flex-start' },
+  placa: { backgroundColor: '#f6f4f3', borderRadius: 6, paddingHorizontal: 9, paddingVertical: 2, alignSelf: 'flex-start' },
 });

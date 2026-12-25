@@ -118,7 +118,7 @@ function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal:
 }
 
 const ICONO = { pendiente: 'ellipse-outline', ok: 'checkmark-circle', detalle: 'alert-circle', na: 'remove-circle-outline' } as const;
-const COLOR = { pendiente: C.suave, ok: C.verde, detalle: C.naranja, na: C.suave };
+const COLOR = { pendiente: C.suave, ok: C.verde, detalle: C.ambar, na: C.suave };
 
 function Checklist({ o, personal, guardar }: { o: OrdenDetalle; personal: boolean; guardar: Guardar }) {
   const categorias = [...new Set(o.checklist.map((c) => c.categoria))];
@@ -148,7 +148,7 @@ function Item({ c, personal, guardar }: { c: ItemChecklist; personal: boolean; g
       {personal ? (
         <Chips>
           {ESTADOS_ITEM.map((e) => (
-            <Chip key={e.id} titulo={e.nombre} activo={c.estado === e.id} color={e.id === 'ok' ? C.verde : e.id === 'detalle' ? C.naranja : C.suave}
+            <Chip key={e.id} titulo={e.nombre} activo={c.estado === e.id} color={e.id === 'ok' ? C.verde : e.id === 'detalle' ? C.ambar : C.suave}
               onPress={() => guardar(() => repo.actualizarItem(c.id, { estado: c.estado === e.id ? 'pendiente' : e.id, nota }))} />
           ))}
         </Chips>
