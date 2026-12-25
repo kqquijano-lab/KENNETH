@@ -1,0 +1,113 @@
+import { useCallback, useRef, useState } from 'react';
+import { Alert, Linking, Platform } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+
+export const mensajeError = (e: unknown) =>
+  e && typeof e === 'object' && 'message' in e && e.message ? String(e.message) : 'Algo salió mal. Intenta otra vez.';
+
+// Alert no existe en la versión web.
+export function avisar(titulo: string, texto = '') {
+  if (Platform.OS === 'web') window.alert([titulo, texto].filter(Boolean).join('\n\n'));
+  else Alert.alert(titulo, texto);
+}
+
+export function confirmar(titulo: string, texto: string, accion: string): Promise<boolean> {
+  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${titulo}\n\n${texto}`));
+  return new Promise((res) =>
+    Alert.alert(
+      titulo,
+      texto,
+      [
+        { text: 'Cancelar', style: 'cancel', onPress: () => res(false) },
+        { text: accion, style: 'destructive', onPress: () => res(true) },
+      ],
+      { onDismiss: () => res(false) },
+    ),
+  );
+}
+
+/** Carga datos cada vez que la pantalla se muestra. `clave` cambia cuando cambia qué se pide. */
+export function useCarga<T>(pedir: () => Promise<T>, clave = '') {
+  const [datos, setDatos] = useState<T | null>(null);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
+  const pedirRef = useRef(pedir);
+  pedirRef.current = pedir;
+  const turno = useRef(0);
+
+  const recargar = useCallback(async () => {
+    const mio = ++turno.current;
+    setCargando(true);
+    try {
+      const d = await pedirRef.current();
+      if (mio !== turno.current) return;
+      setDatos(d);
+      setError('');
+    } catch (e) {
+      if (mio === turno.current) setError(mensajeError(e));
+    } finally {
+      if (mio === turno.current) setCargando(false);
+    }
+  }, [clave]);
+
+  useFocusEffect(
+    useCallback(() => {
+      recargar();
+    }, [recargar]),
+  );
+  return { datos, error, cargando, recargar };
+}
+
+/** Ejecuta una acción una sola vez a la vez y muestra el error si falla. */
+export function useAccion() {
+  const [ocupado, setOcupado] = useState(false);
+  const activo = useRef(false);
+  const correr = async (f: () => Promise<unknown>) => {
+    if (activo.current) return false;
+    activo.current = true;
+    setOcupado(true);
+    try {
+      await f();
+      return true;
+    } catch (e) {
+      avisar('No se pudo completar', mensajeError(e));
+      return false;
+    } finally {
+      activo.current = false;
+      setOcupado(false);
+    }
+  };
+  return { ocupado, correr };
+}
+
+export const normalizar = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/** Acepta "2026-01-31" (fecha del calendario) o una marca de tiempo completa. */
+export function fecha(s: string) {
+  const d = s.length === 10 ? new Date(`${s}T12:00:00`) : new Date(s);
+  return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
+}
+export function fechaHora(s: string) {
+  const d = new Date(s);
+  return `${fecha(s)}, ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+export function enDias(n: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export const numeroOrden = (n: number) => `OT-${String(n).padStart(4, '0')}`;
+
+export async function abrir(url: string) {
+  try {
+    await Linking.openURL(url);
+  } catch {
+    avisar('No se pudo abrir', url);
+  }
+}
+/** Los números de 8 dígitos se toman como de Guatemala. */
+export function whatsapp(telefono: string, texto = '') {
+  const n = telefono.replace(/\D/g, '');
+  return abrir(`https://wa.me/${n.length === 8 ? `502${n}` : n}?text=${encodeURIComponent(texto)}`);
+}

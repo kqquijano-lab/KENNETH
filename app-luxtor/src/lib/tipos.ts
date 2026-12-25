@@ -1,0 +1,116 @@
+export type Rol = 'cliente' | 'tecnico' | 'admin';
+export type Estado = 'recibido' | 'diagnostico' | 'en_proceso' | 'control' | 'listo' | 'entregado';
+export type Modulo = 'recepcion' | 'avance' | 'documento' | 'resultado';
+export type EstadoItem = 'pendiente' | 'ok' | 'detalle' | 'na';
+export type TipoArchivo = 'foto' | 'video' | 'documento';
+
+export type Perfil = { id: string; nombre: string; email: string; telefono: string; rol: Rol };
+
+export type Vehiculo = {
+  id: string;
+  clienteId: string | null;
+  clienteNombre: string;
+  clienteTelefono: string;
+  placa: string;
+  marca: string;
+  linea: string;
+  modelo: number;
+  color: string;
+  codigo: string | null;
+  /** URL lista para mostrar. */
+  foto: string | null;
+};
+
+export type DatosVehiculo = Omit<Vehiculo, 'id' | 'clienteId' | 'codigo' | 'foto'>;
+
+export type Orden = {
+  id: string;
+  numero: number;
+  vehiculoId: string;
+  sucursalId: string | null;
+  titulo: string;
+  descripcion: string;
+  estado: Estado;
+  entregaEstimada: string | null;
+  creado: string;
+  vehiculo: Vehiculo;
+};
+
+export type Trabajo = { id: string; nombre: string; hecho: boolean };
+export type ItemChecklist = { id: string; categoria: string; nombre: string; estado: EstadoItem; nota: string };
+export type Archivo = {
+  id: string;
+  modulo: Modulo;
+  tipo: TipoArchivo;
+  /** URL lista para mostrar (firmada y temporal en producción). */
+  url: string;
+  nombre: string;
+  nota: string;
+  creado: string;
+};
+export type Evento = { id: string; estado: Estado; creado: string };
+
+export type OrdenDetalle = Orden & {
+  trabajos: Trabajo[];
+  checklist: ItemChecklist[];
+  archivos: Archivo[];
+  eventos: Evento[];
+};
+
+export type NuevaOrden = {
+  vehiculoId: string;
+  sucursalId: string | null;
+  titulo: string;
+  descripcion: string;
+  entregaEstimada: string | null;
+  trabajos: string[];
+};
+
+export type Sucursal = {
+  id: string;
+  nombre: string;
+  direccion: string;
+  horario: string;
+  telefono: string;
+  mapa: string;
+};
+
+export type FotoGaleria = { id: string; titulo: string; vehiculo: string; categoria: string; url: string };
+
+/** Archivo elegido en el teléfono, todavía sin subir. */
+export type ArchivoLocal = { uri: string; nombre: string; mime: string; tipo: TipoArchivo; peso?: number };
+
+/** Todo lo que la app necesita de sus datos. Hay dos versiones: demo (en el teléfono) y Supabase. */
+export interface Repo {
+  sesion(): Promise<Perfil | null>;
+  entrar(email: string, clave: string): Promise<Perfil>;
+  /** Devuelve null si falta confirmar el correo. */
+  registrar(d: { nombre: string; telefono: string; email: string; clave: string }): Promise<Perfil | null>;
+  salir(): Promise<void>;
+  eliminarCuenta(): Promise<void>;
+  actualizarPerfil(d: { nombre: string; telefono: string }): Promise<void>;
+
+  vehiculos(): Promise<Vehiculo[]>;
+  vehiculo(id: string): Promise<Vehiculo>;
+  guardarVehiculo(d: DatosVehiculo, id?: string): Promise<string>;
+  ponerFotoVehiculo(id: string, a: ArchivoLocal): Promise<void>;
+  reclamarVehiculo(placa: string, codigo: string): Promise<string>;
+  renovarCodigo(id: string): Promise<string>;
+
+  ordenes(vehiculoId?: string): Promise<Orden[]>;
+  orden(id: string): Promise<OrdenDetalle>;
+  crearOrden(d: NuevaOrden): Promise<string>;
+  cambiarEstado(id: string, e: Estado): Promise<void>;
+  marcarTrabajo(id: string, hecho: boolean): Promise<void>;
+  agregarTrabajo(ordenId: string, nombre: string): Promise<void>;
+  actualizarItem(id: string, d: { estado: EstadoItem; nota: string }): Promise<void>;
+  subirArchivo(ordenId: string, modulo: Modulo, a: ArchivoLocal, nota: string): Promise<void>;
+  borrarArchivo(id: string): Promise<void>;
+
+  sucursales(): Promise<Sucursal[]>;
+  fototeca(): Promise<FotoGaleria[]>;
+  agregarFototeca(d: { titulo: string; vehiculo: string; categoria: string }, a: ArchivoLocal): Promise<void>;
+
+  equipo(): Promise<Perfil[]>;
+  cambiarRol(email: string, rol: Rol): Promise<void>;
+}

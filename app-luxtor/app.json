@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Luxtor",
+    "slug": "luxtor",
+    "scheme": "luxtor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07030f",
+    "ios": {
+      "bundleIdentifier": "gt.luxtor.app",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "gt.luxtor.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#12092b",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-video",
+      "expo-image",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Luxtor usa tus fotos y videos para adjuntarlos a la orden de trabajo.",
+          "cameraPermission": "Luxtor usa la cámara para tomar fotos y videos del vehículo.",
+          "microphonePermission": "Luxtor usa el micrófono para grabar el sonido de los videos de avance."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "backgroundColor": "#07030f"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,224 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { CHECKLIST_BASE, SERVICIOS, SUCURSALES } from './catalogo';
+import type { Archivo, Evento, FotoGaleria, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
+import { enDias, normalizar } from './util';
+
+// Datos de ejemplo guardados solo en este teléfono. Se usan mientras no haya servidor conectado.
+type DeOrden<T> = T & { ordenId: string };
+type BD = {
+  sesion: string | null;
+  perfiles: Perfil[];
+  vehiculos: Vehiculo[];
+  ordenes: Omit<Orden, 'vehiculo'>[];
+  trabajos: DeOrden<Trabajo>[];
+  checklist: DeOrden<ItemChecklist>[];
+  archivos: DeOrden<Archivo>[];
+  eventos: DeOrden<Evento>[];
+  fototeca: FotoGaleria[];
+};
+
+export const DEMO_CLIENTE = 'cliente@demo';
+export const DEMO_PERSONAL = 'personal@demo';
+const CLAVE = 'luxtor.demo.v1';
+let contador = 0;
+const id = () => `${Date.now().toString(36)}${(contador++).toString(36)}`;
+const hace = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+const codigo = () => {
+  const l = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 8 }, () => l[Math.floor(Math.random() * l.length)]).join('');
+};
+const listaBase = (ordenId: string, estado: ItemChecklist['estado']) =>
+  CHECKLIST_BASE.map((c) => ({ ...c, id: id(), ordenId, estado, nota: '' }));
+
+function semilla(): BD {
+  const carro = (v: Partial<Vehiculo>): Vehiculo => ({
+    id: id(), clienteId: null, clienteNombre: '', clienteTelefono: '', placa: '', marca: '', linea: '',
+    modelo: 2020, color: '', codigo: null, foto: null, ...v,
+  });
+  const checklist = [...listaBase('o1', 'ok'), ...listaBase('o2', 'ok'), ...listaBase('o3', 'pendiente')];
+  Object.assign(checklist[0], { estado: 'detalle', nota: 'Rayón leve en la puerta trasera derecha.' });
+  return {
+    sesion: null,
+    perfiles: [
+      { id: 'c1', nombre: 'Cliente de ejemplo', email: DEMO_CLIENTE, telefono: '', rol: 'cliente' },
+      { id: 't1', nombre: 'Personal de ejemplo', email: DEMO_PERSONAL, telefono: '', rol: 'admin' },
+    ],
+    vehiculos: [
+      carro({ id: 'v1', clienteId: 'c1', clienteNombre: 'Cliente de ejemplo', placa: 'P123ABC', marca: 'Toyota', linea: 'Hilux', modelo: 2022, color: 'Gris' }),
+      carro({ id: 'v2', clienteNombre: 'Otro cliente', placa: 'P456DEF', marca: 'Kia', linea: 'Picanto', modelo: 2026, color: 'Rojo', codigo: 'LUXTR234' }),
+    ],
+    ordenes: [
+      { id: 'o1', numero: 2, vehiculoId: 'v1', sucursalId: 'amatitlan', titulo: 'Iluminación y barra LED', descripcion: 'Neblineras tricolor, barra LED en el techo y luces bajas LED.', estado: 'en_proceso', entregaEstimada: enDias(2), creado: hace(28) },
+      { id: 'o2', numero: 1, vehiculoId: 'v1', sucursalId: 'escuintla', titulo: 'Polarizado completo', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 90) },
+      { id: 'o3', numero: 3, vehiculoId: 'v2', sucursalId: 'amatitlan', titulo: 'Pantalla y car audio', descripcion: '', estado: 'recibido', entregaEstimada: enDias(3), creado: hace(2) },
+    ],
+    trabajos: [
+      { id: 'w1', ordenId: 'o1', nombre: 'Neblineras', hecho: true },
+      { id: 'w2', ordenId: 'o1', nombre: 'Iluminación LED', hecho: true },
+      { id: 'w3', ordenId: 'o1', nombre: 'Barra LED', hecho: false },
+      { id: 'w4', ordenId: 'o2', nombre: 'Polarizado', hecho: true },
+      { id: 'w5', ordenId: 'o3', nombre: 'Pantalla', hecho: false },
+      { id: 'w6', ordenId: 'o3', nombre: 'Car audio', hecho: false },
+    ],
+    checklist,
+    archivos: [],
+    eventos: [
+      { id: 'e1', ordenId: 'o1', estado: 'recibido', creado: hace(28) },
+      { id: 'e2', ordenId: 'o1', estado: 'diagnostico', creado: hace(26) },
+      { id: 'e3', ordenId: 'o1', estado: 'en_proceso', creado: hace(20) },
+      { id: 'e4', ordenId: 'o2', estado: 'recibido', creado: hace(24 * 90) },
+      { id: 'e5', ordenId: 'o2', estado: 'entregado', creado: hace(24 * 89) },
+      { id: 'e6', ordenId: 'o3', estado: 'recibido', creado: hace(2) },
+    ],
+    fototeca: ['Barra LED', 'Polarizado', 'Car audio', 'Neblineras']
+      .filter((c) => SERVICIOS.includes(c))
+      .map((categoria, i) => ({ id: `f${i}`, titulo: `Ejemplo: ${categoria.toLowerCase()}`, vehiculo: 'Sube aquí una foto real', categoria, url: '' })),
+  };
+}
+
+export function crearRepoDemo(): Repo {
+  let bd: Promise<BD> | null = null;
+  const leer = () =>
+    (bd ??= AsyncStorage.getItem(CLAVE).then((t) => (t ? (JSON.parse(t) as BD) : semilla())));
+  async function cambiar<T>(f: (b: BD) => T): Promise<T> {
+    const b = await leer();
+    const r = f(b);
+    await AsyncStorage.setItem(CLAVE, JSON.stringify(b));
+    return r;
+  }
+  const buscar = <T extends { id: string }>(l: T[], x: string): T => {
+    const r = l.find((y) => y.id === x);
+    if (!r) throw new Error('No se encontró.');
+    return r;
+  };
+  const yo = (b: BD) => b.perfiles.find((p) => p.id === b.sesion) ?? null;
+  // Copias, para que React note los cambios.
+  const copia = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+  const misVehiculos = (b: BD) => {
+    const p = yo(b);
+    return p?.rol === 'cliente' ? b.vehiculos.filter((v) => v.clienteId === p.id) : b.vehiculos;
+  };
+
+  return {
+    sesion: async () => copia(yo(await leer())),
+    entrar: (email) =>
+      cambiar((b) => {
+        const p = b.perfiles.find((x) => x.email === email.trim().toLowerCase());
+        if (!p) throw new Error('En el modo demostración usa los botones de ejemplo o crea una cuenta.');
+        b.sesion = p.id;
+        return copia(p);
+      }),
+    registrar: (d) =>
+      cambiar((b) => {
+        const email = d.email.trim().toLowerCase();
+        if (b.perfiles.some((x) => x.email === email)) throw new Error('Ya existe una cuenta con ese correo.');
+        const p: Perfil = { id: id(), nombre: d.nombre.trim(), email, telefono: d.telefono.trim(), rol: 'cliente' };
+        b.perfiles.push(p);
+        b.sesion = p.id;
+        return copia(p);
+      }),
+    salir: () => cambiar((b) => void (b.sesion = null)),
+    eliminarCuenta: () =>
+      cambiar((b) => {
+        const p = yo(b);
+        if (p?.email === DEMO_CLIENTE || p?.email === DEMO_PERSONAL) {
+          throw new Error('Las cuentas de ejemplo no se pueden eliminar.');
+        }
+        b.vehiculos.forEach((v) => v.clienteId === p?.id && (v.clienteId = null));
+        b.perfiles = b.perfiles.filter((x) => x !== p);
+        b.sesion = null;
+      }),
+    actualizarPerfil: (d) => cambiar((b) => void Object.assign(yo(b)!, d)),
+
+    vehiculos: async () => copia(misVehiculos(await leer())),
+    vehiculo: async (x) => copia(buscar(misVehiculos(await leer()), x)),
+    guardarVehiculo: (d, x) =>
+      cambiar((b) => {
+        const placa = normalizar(d.placa);
+        if (b.vehiculos.some((v) => v.placa === placa && v.id !== x)) {
+          throw new Error('Ya hay un vehículo registrado con esa placa.');
+        }
+        if (x) {
+          Object.assign(buscar(b.vehiculos, x), d, { placa });
+          return x;
+        }
+        const v: Vehiculo = { ...d, placa, id: id(), clienteId: null, codigo: codigo(), foto: null };
+        b.vehiculos.unshift(v);
+        return v.id;
+      }),
+    ponerFotoVehiculo: (x, a) => cambiar((b) => void (buscar(b.vehiculos, x).foto = a.uri)),
+    reclamarVehiculo: (placa, cod) =>
+      cambiar((b) => {
+        const v = b.vehiculos.find((x) => x.placa === normalizar(placa) && x.codigo && x.codigo === normalizar(cod));
+        if (!v) throw new Error('La placa y el código no coinciden, o el código ya se usó');
+        v.clienteId = b.sesion;
+        v.codigo = null;
+        return v.id;
+      }),
+    renovarCodigo: (x) => cambiar((b) => (buscar(b.vehiculos, x).codigo = codigo())),
+
+    async ordenes(vehiculoId) {
+      const b = await leer();
+      const vs = misVehiculos(b);
+      return copia(
+        b.ordenes
+          .filter((o) => (!vehiculoId || o.vehiculoId === vehiculoId) && vs.some((v) => v.id === o.vehiculoId))
+          .map((o) => ({ ...o, vehiculo: buscar(vs, o.vehiculoId) }))
+          .sort((a, c) => c.creado.localeCompare(a.creado)),
+      );
+    },
+    async orden(x) {
+      const b = await leer();
+      const o = buscar(b.ordenes, x);
+      const de = <T extends { ordenId: string }>(l: T[]) => l.filter((y) => y.ordenId === x);
+      return copia({
+        ...o,
+        vehiculo: buscar(misVehiculos(b), o.vehiculoId),
+        trabajos: de(b.trabajos),
+        checklist: de(b.checklist),
+        archivos: de(b.archivos).reverse(),
+        eventos: de(b.eventos),
+      });
+    },
+    crearOrden: (d) =>
+      cambiar((b) => {
+        const { trabajos, ...resto } = d;
+        const creado = new Date().toISOString();
+        const o = { ...resto, id: id(), numero: Math.max(0, ...b.ordenes.map((y) => y.numero)) + 1, estado: 'recibido' as const, creado };
+        b.ordenes.push(o);
+        b.trabajos.push(...trabajos.map((nombre) => ({ id: id(), ordenId: o.id, nombre, hecho: false })));
+        b.checklist.push(...listaBase(o.id, 'pendiente'));
+        b.eventos.push({ id: id(), ordenId: o.id, estado: 'recibido', creado });
+        return o.id;
+      }),
+    cambiarEstado: (x, estado) =>
+      cambiar((b) => {
+        const o = buscar(b.ordenes, x);
+        if (o.estado === estado) return;
+        o.estado = estado;
+        b.eventos.push({ id: id(), ordenId: x, estado, creado: new Date().toISOString() });
+      }),
+    marcarTrabajo: (x, hecho) => cambiar((b) => void (buscar(b.trabajos, x).hecho = hecho)),
+    agregarTrabajo: (ordenId, nombre) => cambiar((b) => void b.trabajos.push({ id: id(), ordenId, nombre, hecho: false })),
+    actualizarItem: (x, d) => cambiar((b) => void Object.assign(buscar(b.checklist, x), d)),
+    subirArchivo: (ordenId, modulo, a, nota) =>
+      cambiar(
+        (b) =>
+          void b.archivos.push({ id: id(), ordenId, modulo, tipo: a.tipo, url: a.uri, nombre: a.nombre, nota, creado: new Date().toISOString() }),
+      ),
+    borrarArchivo: (x) => cambiar((b) => void (b.archivos = b.archivos.filter((a) => a.id !== x))),
+
+    sucursales: async () => SUCURSALES,
+    fototeca: async () => copia((await leer()).fototeca),
+    agregarFototeca: (d, a) => cambiar((b) => void b.fototeca.unshift({ ...d, id: id(), url: a.uri })),
+
+    equipo: async () => copia((await leer()).perfiles.filter((p) => p.rol !== 'cliente')),
+    cambiarRol: (email, rol) =>
+      cambiar((b) => {
+        const p = b.perfiles.find((x) => x.email === email.trim().toLowerCase());
+        if (!p) throw new Error('No hay ninguna cuenta con ese correo. Primero debe registrarse en la app.');
+        if (p.id === b.sesion) throw new Error('No puedes cambiar tu propio rol.');
+        p.rol = rol;
+      }),
+  };
+}
