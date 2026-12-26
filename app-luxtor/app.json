@@ -17,6 +17,7 @@
     },
     "android": {
       "package": "gt.luxtor.app",
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
         "backgroundColor": "#070607",
         "foregroundImage": "./assets/android-icon-foreground.png",
