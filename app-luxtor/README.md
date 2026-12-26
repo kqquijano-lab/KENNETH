@@ -15,19 +15,23 @@ npm install
 npx expo start
 ```
 
-Escanea el código QR con la app Expo Go. Sin configurar nada abre en **modo demostración**: datos de ejemplo guardados solo en ese teléfono, que no se comparten entre personas.
+Escanea el código QR con la app Expo Go. La app ya está conectada al servidor de Luxtor.
 
-## Conectar el servidor real
+Para verla con datos de ejemplo, deja vacíos los dos valores de `.env` y arranca con `npx expo start --clear`.
 
-1. Crea un proyecto en supabase.com.
-2. En **SQL Editor**, ejecuta en orden los archivos de `supabase/migrations/`.
-3. Copia `.env.example` como `.env` y pega la URL y la llave **pública** (anon). Nunca uses la `service_role`.
-4. Reinicia con `npx expo start --clear` y crea tu cuenta en la app.
-5. Hazte administrador una sola vez, desde el SQL Editor:
-   ```sql
-   update public.perfiles set rol = 'admin' where email = 'tu-correo';
-   ```
-   El resto del equipo se agrega desde la app: **Cuenta > Administrar equipo**.
+## Servidor (Supabase)
+
+El proyecto se llama `luxtor`. Su dirección y su llave **pública** están en `.env`, que sí se guarda en el repositorio porque esos dos valores van dentro de la app publicada. Nunca pongas ahí la llave secreta.
+
+Los archivos de `supabase/migrations/` ya están aplicados. Para el primer administrador, desde el SQL Editor:
+
+```sql
+update public.perfiles set rol = 'admin' where email = 'tu-correo';
+```
+
+El resto del equipo se agrega desde la app: **Cuenta > Administrar equipo**.
+
+Antes de abrir la app a clientes, configura un correo propio (SMTP) en **Authentication > Emails**: el de prueba de Supabase solo escribe a los miembros del proyecto.
 
 El plan gratuito de Supabase acepta archivos de hasta 50 MB. Si subes ese límite, cambia también `MAX_MB` en `src/ui/Archivos.tsx`.
 
@@ -39,8 +43,6 @@ Hacen falta una cuenta de Apple Developer, una de Google Play Console y una de E
 npx eas-cli@latest build --platform all
 npx eas-cli@latest submit --platform all
 ```
-
-El archivo `.env` no se sube a la nube: guarda las dos variables `EXPO_PUBLIC_...` en Expo (`eas env:create`) antes de compilar, o la app publicada saldrá en modo demostración.
 
 El identificador es `gt.luxtor.app` (`app.json`). Después de publicar ya no se puede cambiar.
 

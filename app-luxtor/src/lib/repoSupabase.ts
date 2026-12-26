@@ -16,6 +16,8 @@ const TRADUCCIONES: [RegExp, string][] = [
   [/vehiculos_placa_key/i, 'Ya hay un vehículo registrado con esa placa.'],
   [/vehiculos_placa_check/i, 'La placa debe tener de 3 a 10 letras y números.'],
   [/network request failed|failed to fetch/i, 'No hay conexión. Revisa tu internet e intenta otra vez.'],
+  [/cannot coerce/i, 'No se encontró, o esta cuenta no tiene acceso.'],
+  [/not authorized/i, 'Todavía no podemos enviar correos a esa dirección. Escríbenos por WhatsApp.'],
   [/rate limit/i, 'Demasiados intentos. Espera unos minutos.'],
 ];
 function fallar(e: { message: string }): never {
