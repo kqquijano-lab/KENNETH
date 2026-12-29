@@ -34,7 +34,8 @@ jobs:
           WEB_BASE: /${{ github.event.repository.name }}/app
         run: |
           npm ci
-          npx expo export -p web --output-dir ../app
+          npx expo export -p web --output-dir dist
+          mv dist ../app
           cp ../app/index.html ../404.html
           rm -rf node_modules
       - name: Upload artifact
