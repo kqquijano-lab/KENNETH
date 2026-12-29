@@ -125,3 +125,41 @@ export function whatsapp(telefono: string, texto = '') {
   const n = telefono.replace(/\D/g, '');
   return abrir(`https://wa.me/${n.length === 8 ? `502${n}` : n}?text=${encodeURIComponent(texto)}`);
 }
+
+/** Suma meses a una fecha "2026-01-31" sin pasarse del último día del mes. */
+export function sumarMeses(f: string, n: number) {
+  const [a, m, d] = f.split('-').map(Number);
+  const ultimo = new Date(a, m + n, 0);
+  return `${ultimo.getFullYear()}-${String(ultimo.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d, ultimo.getDate())).padStart(2, '0')}`;
+}
+export const tiempo = (meses: number) =>
+  meses % 12 === 0 ? (meses === 12 ? '1 año' : `${meses / 12} años`) : meses === 1 ? '1 mes' : `${meses} meses`;
+export const numeroGarantia = (n: number) => `G-${String(n).padStart(4, '0')}`;
+
+/** Guarda los cambios uno tras otro, sin perder toques seguidos, y recarga al terminar todos. */
+export function useCola(recargar: () => Promise<unknown>) {
+  const [ocupado, setOcupado] = useState(false);
+  const cola = useRef<Promise<unknown>>(Promise.resolve());
+  const pendientes = useRef(0);
+  const guardar: Guardar = (f) => {
+    pendientes.current++;
+    setOcupado(true);
+    const r = cola.current.then(async () => {
+      let bien = true;
+      try {
+        await f();
+      } catch (e) {
+        bien = false;
+        avisar('No se pudo completar', mensajeError(e));
+      }
+      if (--pendientes.current === 0) {
+        await recargar();
+        if (!pendientes.current) setOcupado(false);
+      }
+      return bien;
+    });
+    cola.current = r;
+    return r;
+  };
+  return { ocupado, guardar };
+}

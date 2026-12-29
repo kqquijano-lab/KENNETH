@@ -46,7 +46,7 @@ export default function NuevaVenta() {
     const { o, sucursales } = datos;
     if (!o) return;
     if (sucursales.some((s) => s.id === o.sucursalId)) setSucursal(o.sucursalId!);
-    setCliente({ nombre: o.vehiculo.clienteNombre, nit: '', telefono: o.vehiculo.clienteTelefono });
+    setCliente({ nombre: o.vehiculo.clienteNombre, nit: o.vehiculo.clienteNit, telefono: o.vehiculo.clienteTelefono });
     setLineas(o.trabajos.map((t) => ({ clave: nuevoId(), productoId: null, nombre: t.nombre, cantidad: 1, precio: '' })));
   }, [datos]);
 

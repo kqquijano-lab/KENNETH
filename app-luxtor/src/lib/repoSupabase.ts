@@ -15,6 +15,7 @@ const TRADUCCIONES: [RegExp, string][] = [
   [/already registered/i, 'Ya existe una cuenta con ese correo. Inicia sesión.'],
   [/password should be/i, 'La contraseña es muy corta o muy fácil de adivinar.'],
   [/vehiculos_placa_key/i, 'Ya hay un vehículo registrado con esa placa.'],
+  [/orden_firmas_orden_id/i, 'Ya hay una firma ahí. Desliza hacia abajo para actualizar.'],
   [/productos_codigo_key/i, 'Ya hay un producto con ese código.'],
   [/vehiculos_placa_check/i, 'La placa debe tener de 3 a 10 letras y números.'],
   [/network request failed|failed to fetch/i, 'No hay conexión. Revisa tu internet e intenta otra vez.'],
@@ -57,6 +58,8 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
     clienteId: f.cliente_id,
     clienteNombre: f.cliente_nombre,
     clienteTelefono: f.cliente_telefono,
+    clienteNit: f.cliente_nit,
+    clienteDireccion: f.cliente_direccion,
     placa: f.placa,
     marca: f.marca,
     linea: f.linea,
@@ -79,6 +82,14 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
     proximaFecha: f.proxima_fecha,
     proximaKm: f.proxima_km,
     proximaNota: f.proxima_nota,
+    calificacion: f.calificacion,
+    tecnico: f.tecnico,
+    tecnico2: f.tecnico2,
+    vendedor: f.vendedor,
+    cono: f.cono,
+    combustible: f.combustible,
+    observaciones: f.observaciones,
+    pertenencias: f.pertenencias,
     vehiculo: aVehiculo(f.vehiculos, urls),
   });
 
@@ -167,6 +178,8 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
       const fila = {
         cliente_nombre: d.clienteNombre,
         cliente_telefono: d.clienteTelefono,
+        cliente_nit: d.clienteNit,
+        cliente_direccion: d.clienteDireccion,
         placa: normalizar(d.placa),
         marca: d.marca,
         linea: d.linea,
@@ -202,7 +215,7 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
       const f: Fila = dato(
         await sb
           .from('ordenes')
-          .select('*, vehiculos(*), orden_trabajos(*), orden_checklist(*), orden_golpes(*), orden_archivos(*), orden_eventos(*)')
+          .select('*, vehiculos(*), orden_trabajos(*), orden_checklist(*), orden_golpes(*), orden_archivos(*), orden_eventos(*), orden_firmas(*), garantias(*)')
           .eq('id', id)
           .single(),
       );
@@ -220,6 +233,9 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
           .sort((a: Fila, b: Fila) => b.creado.localeCompare(a.creado))
           .map((a: Fila) => ({ ...a, url: urls.get(a.ruta) ?? '' })),
         eventos: f.orden_eventos.sort((a: Fila, b: Fila) => a.id - b.id),
+        firmas: f.orden_firmas,
+        // Hay como máximo una por orden, así que llega sola y no en lista.
+        garantia: f.garantias,
       } as Awaited<ReturnType<Repo['orden']>>;
     },
     async crearOrden(d) {
@@ -248,11 +264,33 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
     async actualizarItem(id, d) {
       ok(await sb.from('orden_checklist').update(d).eq('id', id));
     },
+    async completarChecklist(orden) {
+      ok(await sb.from('orden_checklist').update({ estado: 'ok' }).eq('orden_id', orden).eq('estado', 'pendiente'));
+    },
+    async guardarOrden(id, d) {
+      ok(await sb.from('ordenes').update(d).eq('id', id));
+    },
+    async calificar(p_orden, p_calificacion) {
+      ok(await sb.rpc('calificar_orden', { p_orden, p_calificacion }));
+    },
+    async guardarGarantia(orden_id, { factura, sticker, marchamo, sellos, productos }, id) {
+      const fila = { factura, sticker, marchamo, sellos, productos };
+      const t = sb.from('garantias');
+      ok(await (id ? t.update(fila).eq('id', id) : t.insert({ ...fila, orden_id })));
+    },
+    async firmar(orden_id, { documento, papel, nombre, trazo }) {
+      ok(await sb.from('orden_firmas').insert({ orden_id, documento, papel, nombre, trazo }));
+    },
+    async quitarFirma(id) {
+      // Sin permiso el servidor no da error: simplemente no borra nada.
+      const r = dato(await sb.from('orden_firmas').delete().eq('id', id).select('id'));
+      if (!r.length) throw new Error('Solo un administrador puede quitar una firma.');
+    },
     async guardarRevision(id, d) {
       ok(
         await sb
           .from('ordenes')
-          .update({ kilometraje: d.kilometraje, proxima_fecha: d.proximaFecha, proxima_km: d.proximaKm, proxima_nota: d.proximaNota })
+          .update({ proxima_fecha: d.proximaFecha, proxima_km: d.proximaKm, proxima_nota: d.proximaNota })
           .eq('id', id),
       );
     },

@@ -48,7 +48,7 @@ export function ventasDemo({ leer, cambiar, copia, buscar, id, quien, vendedores
   return {
     clientesVenta: async () => {
       const unicos = new Map((await leer()).ventas.filter((v) => v.clienteNombre)
-        .map((v) => [`${v.clienteNit} ${v.clienteNombre}`, { id: v.id, nombre: v.clienteNombre, nit: v.clienteNit, telefono: v.clienteTelefono }]));
+        .map((v) => [`${v.clienteNit} ${v.clienteNombre}`, { id: v.id, nombre: v.clienteNombre, nit: v.clienteNit, telefono: v.clienteTelefono, direccion: '' }]));
       return [...unicos.values()];
     },
     productos: async () => copia((await leer()).productos).sort((a, b) => a.nombre.localeCompare(b.nombre)),

@@ -18,8 +18,8 @@ export const MODULOS: { id: Modulo; nombre: string; vacio: string }[] = [
 ];
 
 export const ESTADOS_ITEM: { id: EstadoItem; nombre: string }[] = [
-  { id: 'ok', nombre: 'Bien' },
-  { id: 'detalle', nombre: 'Con detalle' },
+  { id: 'ok', nombre: 'Buen estado' },
+  { id: 'detalle', nombre: 'Mal estado' },
   { id: 'na', nombre: 'No aplica' },
 ];
 
@@ -54,20 +54,20 @@ export const SERVICIOS = [
   'Fibra de carbono',
 ];
 
-/** Checklist con el que nace cada orden. Edita esta lista para cambiarlo. */
-export const CHECKLIST_BASE: { categoria: string; nombre: string }[] = [
-  ...['Pintura y carrocería', 'Vidrios y retrovisores', 'Luces delanteras y traseras', 'Llantas y aros'].map(
-    (nombre) => ({ categoria: 'Exterior', nombre }),
-  ),
-  ...['Tablero sin alertas', 'Radio y bocinas', 'Aire acondicionado', 'Tapicería', 'Vidrios eléctricos'].map(
-    (nombre) => ({ categoria: 'Interior', nombre }),
-  ),
-  ...['Batería', 'Alternador y carga', 'Fusibles'].map((nombre) => ({ categoria: 'Sistema eléctrico', nombre })),
-  ...['Llaves', 'Tarjeta de circulación', 'Llanta de repuesto y herramienta', 'Objetos de valor'].map((nombre) => ({
-    categoria: 'Pertenencias',
-    nombre,
-  })),
-];
+/** Checklist con el que nace cada orden: los 33 puntos del formulario de Luxtor, en su orden. Edita esta lista para cambiarlo. */
+export const CHECKLIST_BASE: { categoria: string; nombre: string }[] = Object.entries({
+  'Luces y frente': [
+    'Luces frontales', 'Pide vías frontales', 'DRL', 'Luz media', 'Luces de emergencia', 'Neblineras', 'Luz de neblinera',
+    'Bumper', 'Defensa', 'Tapones o hules de silvines', 'Base graduación de silvines',
+  ],
+  Carrocería: ['Sobre loderas', 'Guarda fangos', 'Filetes'],
+  Interior: [
+    'Tablero', 'Luces de interior', 'Kilometraje', 'Vidrios eléctricos/manuales', 'Cinturón de seguridad', 'Retrovisores',
+    'Sistema de audio completo', 'Encendedor USB', 'Cámara de retroceso', 'Jalador de capó', 'Freno de mano', 'Bocina/claxon',
+    'Cerradura central', 'Sistema de ventilación A/C', 'Sillones y tapicería',
+  ],
+  Atrás: ['Luces de stop', 'Luz de retroceso', 'Pide vías trasero', 'Antenas'],
+}).flatMap(([categoria, nombres]) => nombres.map((nombre) => ({ categoria, nombre })));
 
 export const TIENDA = 'https://luxtor.gt';
 export const WHATSAPP = '50230916587';

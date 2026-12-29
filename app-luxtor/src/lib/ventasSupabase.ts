@@ -52,7 +52,7 @@ export function ventasSupabase(sb: SupabaseClient, { dato, ok }: Ayudas): RepoVe
 
   return {
     async clientesVenta() {
-      const filas = await todas((a, b) => sb.from('clientes').select('id, nombre, nit, telefono').order('nombre').order('id').range(a, b));
+      const filas = await todas((a, b) => sb.from('clientes').select('id, nombre, nit, telefono, direccion').order('nombre').order('id').range(a, b));
       return filas as ClienteVenta[];
     },
     async productos() {

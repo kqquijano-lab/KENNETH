@@ -12,6 +12,8 @@ export type Vehiculo = {
   clienteId: string | null;
   clienteNombre: string;
   clienteTelefono: string;
+  clienteNit: string;
+  clienteDireccion: string;
   placa: string;
   marca: string;
   linea: string;
@@ -38,9 +40,20 @@ export type Orden = {
   proximaFecha: string | null;
   proximaKm: number | null;
   proximaNota: string;
+  calificacion: Calificacion | null;
   vehiculo: Vehiculo;
+} & Responsables & Recepcion;
+/** Nombres: no todo el que trabaja un carro tiene cuenta. */
+export type Responsables = { tecnico: string; tecnico2: string; vendedor: string };
+export type Recepcion = {
+  cono: string;
+  /** Cuartos de tanque: 0 vacío, 4 lleno. */
+  combustible: number | null;
+  observaciones: string;
+  pertenencias: string;
 };
-export type Revision = Pick<Orden, 'kilometraje' | 'proximaFecha' | 'proximaKm' | 'proximaNota'>;
+export type Calificacion = 'muy_buena' | 'buena' | 'regular' | 'mala';
+export type Revision = Pick<Orden, 'proximaFecha' | 'proximaKm' | 'proximaNota'>;
 
 export type Trabajo = { id: string; nombre: string; hecho: boolean };
 export type ItemChecklist = { id: string; categoria: string; nombre: string; estado: EstadoItem; nota: string };
@@ -56,6 +69,16 @@ export type Archivo = {
 };
 /** Daño marcado sobre el dibujo del carro. `x` e `y` van de 0 a 1. */
 export type Golpe = { id: string; tipo: TipoGolpe; x: number; y: number; nota: string };
+/** Los tres formularios que se firman. */
+export type Documento = 'checklist' | 'orden' | 'garantia';
+export type Papel = 'supervisor' | 'tecnico' | 'encargado' | 'cliente';
+/** `trazo` es un dibujo SVG en un cuadro de 300 x 150. */
+export type Firma = { id: string; documento: Documento; papel: Papel; nombre: string; trazo: string; creado: string };
+export type NuevaFirma = Omit<Firma, 'id' | 'creado'>;
+
+export type ProductoGarantia = { cantidad: number; nombre: string; meses: number };
+export type DatosGarantia = { factura: string; sticker: string; marchamo: string; sellos: string; productos: ProductoGarantia[] };
+export type Garantia = DatosGarantia & { id: string; numero: number; fecha: string };
 export type Evento = { id: string; estado: Estado; creado: string };
 
 export type OrdenDetalle = Orden & {
@@ -64,6 +87,8 @@ export type OrdenDetalle = Orden & {
   golpes: Golpe[];
   archivos: Archivo[];
   eventos: Evento[];
+  firmas: Firma[];
+  garantia: Garantia | null;
 };
 
 export type NuevaOrden = {
@@ -114,6 +139,14 @@ export interface Repo extends RepoVentas {
   marcarTrabajo(id: string, hecho: boolean): Promise<void>;
   agregarTrabajo(ordenId: string, nombre: string): Promise<void>;
   actualizarItem(id: string, d: { estado: EstadoItem; nota: string }): Promise<void>;
+  /** Pone "buen estado" en todo lo que falta revisar. */
+  completarChecklist(ordenId: string): Promise<void>;
+  guardarOrden(id: string, d: Partial<Responsables & Recepcion & Pick<Orden, 'kilometraje'>>): Promise<void>;
+  calificar(ordenId: string, c: Calificacion): Promise<void>;
+  /** Con `id` corrige la garantía; sin él, la crea. */
+  guardarGarantia(ordenId: string, d: DatosGarantia, id?: string): Promise<void>;
+  firmar(ordenId: string, f: NuevaFirma): Promise<void>;
+  quitarFirma(id: string): Promise<void>;
   guardarRevision(ordenId: string, d: Revision): Promise<void>;
   agregarGolpe(ordenId: string, g: Omit<Golpe, 'id'>): Promise<void>;
   anotarGolpe(id: string, nota: string): Promise<void>;
@@ -189,7 +222,7 @@ export type NuevaVenta = Pick<
 export type Cobro = Pago & { ventaId: string; sucursalId: string };
 
 /** Cliente guardado de ventas anteriores. No es una cuenta de la app. */
-export type ClienteVenta = { id: string; nombre: string; nit: string; telefono: string };
+export type ClienteVenta = { id: string; nombre: string; nit: string; telefono: string; direccion: string };
 
 export interface RepoVentas {
   clientesVenta(): Promise<ClienteVenta[]>;

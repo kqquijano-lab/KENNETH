@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { ESTADOS, ESTADOS_ITEM, MODULOS } from '../../lib/catalogo';
 import { repo } from '../../lib/repo';
@@ -8,27 +8,30 @@ import { esPersonal, useSesion } from '../../lib/sesion';
 import type { Estado, ItemChecklist, OrdenDetalle } from '../../lib/tipos';
 import { numeroVenta, quetzales } from '../../lib/dinero';
 import { mensajeAvance } from '../../lib/mensajes';
-import { fecha, km, numeroOrden, useAccion, useCarga, whatsapp, type Guardar } from '../../lib/util';
+import { fecha, km, numeroOrden, confirmar, useCarga, useCola, whatsapp, type Guardar } from '../../lib/util';
 import { Archivos } from '../../ui/Archivos';
 import { Boton, Campo, Cargando, Chip, Chips, nombreCarro, Pantalla, Placa, T, Tarjeta } from '../../ui/base';
+import { Firmas, firmado } from '../../ui/Firmas';
+import { Garantia } from '../../ui/Garantia';
 import { MapaGolpes } from '../../ui/MapaGolpes';
 import { ProximaRevision } from '../../ui/ProximaRevision';
+import { Calificar, QuienTrabaja, Recepcion } from '../../ui/Recepcion';
 import { RutaCompleta } from '../../ui/Ruta';
 import { C, colorEstado } from '../../ui/tema';
 
-type Seccion = 'resumen' | 'checklist' | (typeof MODULOS)[number]['id'];
+type Seccion = 'resumen' | 'checklist' | 'garantia' | (typeof MODULOS)[number]['id'];
 
 export default function PantallaOrden() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const personal = esPersonal(useSesion().perfil);
   const { datos: o, error, cargando, recargar } = useCarga(() => repo.orden(id), id);
   const [seccion, setSeccion] = useState<Seccion>('resumen');
-  const { ocupado, correr } = useAccion();
-  const guardar = (f: () => Promise<unknown>) => correr(async () => { await f(); await recargar(); });
+  const { ocupado, guardar } = useCola(recargar);
 
   const pestanas: { id: Seccion; nombre: string }[] = [
     { id: 'resumen', nombre: 'Resumen' },
     { id: 'checklist', nombre: 'Checklist' },
+    { id: 'garantia', nombre: 'Garantía' },
     ...MODULOS.map((m) => {
       const n = o?.archivos.filter((a) => a.modulo === m.id).length;
       return { id: m.id, nombre: n ? `${m.nombre} ${n}` : m.nombre };
@@ -54,6 +57,7 @@ export default function PantallaOrden() {
           </ScrollView>
           {seccion === 'resumen' ? <Resumen o={o} personal={personal} ocupado={ocupado} guardar={guardar} /> : null}
           {seccion === 'checklist' ? <Checklist o={o} personal={personal} guardar={guardar} /> : null}
+          {seccion === 'garantia' ? <Garantia orden={o} personal={personal} guardar={guardar} /> : null}
           {modulo ? <Archivos key={modulo.id} orden={o} modulo={modulo} editable={personal} recargar={recargar} /> : null}
         </>
       ) : null}
@@ -114,9 +118,12 @@ function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal:
         ) : null}
         {o.descripcion ? <T v="suave">{o.descripcion}</T> : null}
       </Tarjeta>
+      {personal ? <QuienTrabaja orden={o} guardar={guardar} /> : null}
       <ProximaRevision orden={o} editable={personal} ocupado={ocupado} guardar={guardar} />
       {personal ? <Boton titulo="Cobrar esta orden" icono="cash-outline" onPress={() => router.push({ pathname: '/nueva-venta', params: { orden: o.id } })} /> : null}
       {personal ? <VentasDeOrden id={o.id} /> : null}
+      <Calificar orden={o} guardar={guardar} />
+      <Firmas orden={o} documento="orden" editable={personal} guardar={guardar} />
       <Boton titulo="Ver datos del vehículo" tipo="linea" icono="car-sport-outline" onPress={() => router.push(`/vehiculo/${o.vehiculoId}`)} />
     </>
   );
@@ -136,40 +143,58 @@ const COLOR = { pendiente: C.suave, ok: C.verde, detalle: C.ambar, na: C.suave }
 function Checklist({ o, personal, guardar }: { o: OrdenDetalle; personal: boolean; guardar: Guardar }) {
   const categorias = [...new Set(o.checklist.map((c) => c.categoria))];
   const revisados = o.checklist.filter((c) => c.estado !== 'pendiente').length;
+  const faltan = o.checklist.length - revisados;
+  const [sucio, setSucio] = useState(false);
+  // Lo que el cliente ya firmó no se cambia.
+  const editable = personal && !firmado(o, 'checklist');
+  const completar = async () => {
+    if (await confirmar('Marcar el resto', `Se pondrá “Buen estado” en los ${faltan} puntos que faltan. Hazlo solo si ya los revisaste.`, 'Marcar')) guardar(() => repo.completarChecklist(o.id));
+  };
   return (
     <>
-      <MapaGolpes orden={o} editable={personal} guardar={guardar} />
+      <Recepcion orden={o} editable={editable} guardar={guardar} onSucio={setSucio} />
+      <MapaGolpes orden={o} editable={editable} guardar={guardar} />
       <T v="suave">Cómo recibimos tu carro. {revisados} de {o.checklist.length} puntos revisados.</T>
       {categorias.map((cat) => (
         <Tarjeta key={cat}>
           <T v="seccion">{cat}</T>
-          {o.checklist.filter((c) => c.categoria === cat).map((c) => <Item key={c.id} c={c} personal={personal} guardar={guardar} />)}
+          {o.checklist.filter((c) => c.categoria === cat).map((c) => <Item key={c.id} c={c} personal={editable} guardar={guardar} />)}
         </Tarjeta>
       ))}
+      {editable && faltan ? <Boton titulo={`Lo demás está en buen estado (${faltan})`} tipo="linea" icono="checkmark-done" onPress={completar} /> : null}
+      <Firmas orden={o} documento="checklist" editable={personal} guardar={guardar}
+        pendiente={sucio ? 'Guarda los datos de recepción antes de firmar.' : faltan && editable ? `Faltan ${faltan} puntos por revisar.` : undefined} />
     </>
   );
 }
 
 function Item({ c, personal, guardar }: { c: ItemChecklist; personal: boolean; guardar: Guardar }) {
   const [nota, setNota] = useState(c.nota);
+  // Responde al toque sin esperar al servidor.
+  const [estado, setEstado] = useState(c.estado);
+  useEffect(() => setEstado(c.estado), [c.estado]);
+  const poner = async (e: ItemChecklist['estado']) => {
+    setEstado(e);
+    if (!(await guardar(() => repo.actualizarItem(c.id, { estado: e, nota: nota.trim() })))) setEstado(c.estado);
+  };
   return (
     <View style={{ gap: 8, paddingVertical: 6 }}>
       <View style={{ flexDirection: 'row', gap: 12 }} accessible accessibilityLabel={`${c.nombre}: ${ESTADOS_ITEM.find((e) => e.id === c.estado)?.nombre ?? 'Pendiente'}`}>
-        <Ionicons name={ICONO[c.estado]} size={22} color={COLOR[c.estado]} />
+        <Ionicons name={ICONO[estado]} size={22} color={COLOR[estado]} />
         <T style={{ flex: 1 }}>{c.nombre}</T>
         {!personal ? <T v="suave">{ESTADOS_ITEM.find((e) => e.id === c.estado)?.nombre ?? 'Pendiente'}</T> : null}
       </View>
       {personal ? (
         <Chips>
           {ESTADOS_ITEM.map((e) => (
-            <Chip key={e.id} titulo={e.nombre} activo={c.estado === e.id} color={e.id === 'ok' ? C.verde : e.id === 'detalle' ? C.ambar : C.suave}
-              onPress={() => guardar(() => repo.actualizarItem(c.id, { estado: c.estado === e.id ? 'pendiente' : e.id, nota }))} />
+            <Chip key={e.id} titulo={e.nombre} activo={estado === e.id} color={e.id === 'ok' ? C.verde : e.id === 'detalle' ? C.ambar : C.suave}
+              onPress={() => poner(estado === e.id ? 'pendiente' : e.id)} />
           ))}
         </Chips>
       ) : null}
-      {personal && c.estado === 'detalle' ? (
+      {personal && estado === 'detalle' ? (
         <Campo etiqueta="Detalle" placeholder="Qué tiene y dónde" value={nota} onChangeText={setNota}
-          onBlur={() => nota !== c.nota && guardar(() => repo.actualizarItem(c.id, { estado: c.estado, nota: nota.trim() }))} />
+          onBlur={() => nota !== c.nota && guardar(() => repo.actualizarItem(c.id, { estado, nota: nota.trim() }))} />
       ) : null}
       {!personal && c.nota ? <T v="suave" style={{ paddingLeft: 34 }}>{c.nota}</T> : null}
     </View>

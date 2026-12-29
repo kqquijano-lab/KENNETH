@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CHECKLIST_BASE, SUCURSALES } from './catalogo';
-import type { Archivo, Evento, FotoGaleria, Golpe, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
+import type { Archivo, Evento, Firma, FotoGaleria, Garantia, Golpe, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
 import { enDias, enMeses, normalizar } from './util';
 import { semillaVentas, ventasDemo, type BDVentas } from './ventasDemo';
 
@@ -16,12 +16,14 @@ type BD = {
   golpes: DeOrden<Golpe>[];
   archivos: DeOrden<Archivo>[];
   eventos: DeOrden<Evento>[];
+  firmas: DeOrden<Firma>[];
+  garantias: DeOrden<Garantia>[];
   fototeca: FotoGaleria[];
 } & BDVentas;
 
 export const DEMO_CLIENTE = 'cliente@demo';
 export const DEMO_PERSONAL = 'personal@demo';
-const CLAVE = 'luxtor.demo.v3';
+const CLAVE = 'luxtor.demo.v4';
 let contador = 0;
 const id = () => `${Date.now().toString(36)}${(contador++).toString(36)}`;
 const hace = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -29,13 +31,16 @@ const codigo = () => {
   const l = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   return Array.from({ length: 8 }, () => l[Math.floor(Math.random() * l.length)]).join('');
 };
-const SIN_REVISION = { kilometraje: null, proximaFecha: null, proximaKm: null, proximaNota: '' };
+const EN_BLANCO = {
+  kilometraje: null, proximaFecha: null, proximaKm: null, proximaNota: '', calificacion: null, tecnico: '', tecnico2: '', vendedor: '',
+  cono: '', combustible: null, observaciones: '', pertenencias: '',
+};
 const listaBase = (ordenId: string, estado: ItemChecklist['estado']) =>
   CHECKLIST_BASE.map((c) => ({ ...c, id: id(), ordenId, estado, nota: '' }));
 
 function semilla(): BD {
   const carro = (v: Partial<Vehiculo>): Vehiculo => ({
-    id: id(), clienteId: null, clienteNombre: '', clienteTelefono: '', placa: '', marca: '', linea: '',
+    id: id(), clienteId: null, clienteNombre: '', clienteTelefono: '', clienteNit: '', clienteDireccion: '', placa: '', marca: '', linea: '',
     modelo: 2020, color: '', codigo: null, foto: null, ...v,
   });
   const checklist = [...listaBase('o1', 'ok'), ...listaBase('o2', 'ok'), ...listaBase('o3', 'pendiente')];
@@ -52,10 +57,10 @@ function semilla(): BD {
       carro({ id: 'v3', clienteNombre: 'Cliente frecuente', clienteTelefono: '55550000', placa: 'P789GHI', marca: 'Honda', linea: 'Civic', modelo: 2019, color: 'Negro' }),
     ],
     ordenes: [
-      { id: 'o1', numero: 3, vehiculoId: 'v1', sucursalId: 'amatitlan', titulo: 'Iluminación y barra LED', descripcion: 'Neblineras tricolor, barra LED en el techo y luces bajas LED.', estado: 'en_proceso', entregaEstimada: enDias(2), creado: hace(28), ...SIN_REVISION, kilometraje: 85000 },
-      { id: 'o2', numero: 2, vehiculoId: 'v1', sucursalId: 'escuintla', titulo: 'Polarizado completo', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 90), ...SIN_REVISION },
-      { id: 'o3', numero: 4, vehiculoId: 'v2', sucursalId: 'amatitlan', titulo: 'Pantalla y car audio', descripcion: '', estado: 'recibido', entregaEstimada: enDias(3), creado: hace(2), ...SIN_REVISION },
-      { id: 'o4', numero: 1, vehiculoId: 'v3', sucursalId: 'amatitlan', titulo: 'Silvines', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 200), ...SIN_REVISION, proximaFecha: enMeses(-1), proximaNota: 'Alinear luces' },
+      { id: 'o1', numero: 3, vehiculoId: 'v1', sucursalId: 'amatitlan', titulo: 'Iluminación y barra LED', descripcion: 'Neblineras tricolor, barra LED en el techo y luces bajas LED.', estado: 'en_proceso', entregaEstimada: enDias(2), creado: hace(28), ...EN_BLANCO, kilometraje: 85000 },
+      { id: 'o2', numero: 2, vehiculoId: 'v1', sucursalId: 'escuintla', titulo: 'Polarizado completo', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 90), ...EN_BLANCO },
+      { id: 'o3', numero: 4, vehiculoId: 'v2', sucursalId: 'amatitlan', titulo: 'Pantalla y car audio', descripcion: '', estado: 'recibido', entregaEstimada: enDias(3), creado: hace(2), ...EN_BLANCO },
+      { id: 'o4', numero: 1, vehiculoId: 'v3', sucursalId: 'amatitlan', titulo: 'Silvines', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 200), ...EN_BLANCO, proximaFecha: enMeses(-1), proximaNota: 'Alinear luces' },
     ],
     trabajos: [
       { id: 'w1', ordenId: 'o1', nombre: 'Neblineras', hecho: true },
@@ -80,6 +85,8 @@ function semilla(): BD {
       { id: 'e7', ordenId: 'o4', estado: 'entregado', creado: hace(24 * 199) },
       { id: 'e6', ordenId: 'o3', estado: 'recibido', creado: hace(2) },
     ],
+    firmas: [],
+    garantias: [],
     fototeca: [],
     ...semillaVentas(hace),
   };
@@ -99,6 +106,11 @@ export function crearRepoDemo(): Repo {
     const r = l.find((y) => y.id === x);
     if (!r) throw new Error('No se encontró.');
     return r;
+  };
+  const firmado = (b: BD, ordenId: string, documento: Firma['documento']) => {
+    if (b.firmas.some((f) => f.ordenId === ordenId && f.documento === documento && f.papel === 'cliente')) {
+      throw new Error('El cliente ya firmó este documento. Para corregirlo, un administrador debe quitar la firma.');
+    }
   };
   const yo = (b: BD) => b.perfiles.find((p) => p.id === b.sesion) ?? null;
   // Copias, para que React note los cambios.
@@ -189,13 +201,15 @@ export function crearRepoDemo(): Repo {
         golpes: de(b.golpes),
         archivos: de(b.archivos).reverse(),
         eventos: de(b.eventos),
+        firmas: de(b.firmas),
+        garantia: de(b.garantias)[0] ?? null,
       });
     },
     crearOrden: (d) =>
       cambiar((b) => {
         const { trabajos, ...resto } = d;
         const creado = new Date().toISOString();
-        const o = { ...SIN_REVISION, ...resto, id: id(), numero: Math.max(0, ...b.ordenes.map((y) => y.numero)) + 1, estado: 'recibido' as const, creado };
+        const o = { ...EN_BLANCO, ...resto, id: id(), numero: Math.max(0, ...b.ordenes.map((y) => y.numero)) + 1, estado: 'recibido' as const, creado };
         b.ordenes.push(o);
         b.trabajos.push(...trabajos.map((nombre) => ({ id: id(), ordenId: o.id, nombre, hecho: false })));
         b.checklist.push(...listaBase(o.id, 'pendiente'));
@@ -211,7 +225,36 @@ export function crearRepoDemo(): Repo {
       }),
     marcarTrabajo: (x, hecho) => cambiar((b) => void (buscar(b.trabajos, x).hecho = hecho)),
     agregarTrabajo: (ordenId, nombre) => cambiar((b) => void b.trabajos.push({ id: id(), ordenId, nombre, hecho: false })),
-    actualizarItem: (x, d) => cambiar((b) => void Object.assign(buscar(b.checklist, x), d)),
+    actualizarItem: (x, d) =>
+      cambiar((b) => {
+        const i = buscar(b.checklist, x);
+        firmado(b, i.ordenId, 'checklist');
+        Object.assign(i, d);
+      }),
+    completarChecklist: (x) =>
+      cambiar((b) => {
+        firmado(b, x, 'checklist');
+        b.checklist.forEach((i) => i.ordenId === x && i.estado === 'pendiente' && (i.estado = 'ok'));
+      }),
+    guardarOrden: (x, d) =>
+      cambiar((b) => {
+        if ('cono' in d) firmado(b, x, 'checklist');
+        Object.assign(buscar(b.ordenes, x), d);
+      }),
+    calificar: (x, c) =>
+      cambiar((b) => {
+        const o = buscar(b.ordenes, x);
+        if (!['listo', 'entregado'].includes(o.estado)) throw new Error('Se califica cuando el carro está listo.');
+        o.calificacion = c;
+      }),
+    guardarGarantia: (ordenId, d, x) =>
+      cambiar((b) => {
+        firmado(b, ordenId, 'garantia');
+        if (x) Object.assign(buscar(b.garantias, x), d);
+        else b.garantias.push({ ...d, id: id(), ordenId, numero: b.garantias.length + 1, fecha: enDias(0) });
+      }),
+    firmar: (ordenId, f) => cambiar((b) => void b.firmas.push({ ...f, id: id(), ordenId, creado: new Date().toISOString() })),
+    quitarFirma: (x) => cambiar((b) => void (b.firmas = b.firmas.filter((f) => f.id !== x))),
     guardarRevision: (x, d) => cambiar((b) => void Object.assign(buscar(b.ordenes, x), d)),
     agregarGolpe: (ordenId, g) => cambiar((b) => void b.golpes.push({ ...g, id: id(), ordenId })),
     anotarGolpe: (x, nota) => cambiar((b) => void (buscar(b.golpes, x).nota = nota)),

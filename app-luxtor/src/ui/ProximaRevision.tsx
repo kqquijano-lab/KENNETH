@@ -15,7 +15,6 @@ const PLAZOS = [
 export function ProximaRevision({ orden: o, editable, ocupado, guardar }: {
   orden: OrdenDetalle; editable: boolean; ocupado: boolean; guardar: Guardar;
 }) {
-  const [kilometraje, setKilometraje] = useState(o.kilometraje === null ? '' : String(o.kilometraje));
   const [proximaKm, setProximaKm] = useState(o.proximaKm === null ? '' : String(o.proximaKm));
   const [proximaFecha, setProximaFecha] = useState(o.proximaFecha);
   const [nota, setNota] = useState(o.proximaNota);
@@ -32,8 +31,8 @@ export function ProximaRevision({ orden: o, editable, ocupado, guardar }: {
   }
 
   const enviar = async () => {
-    const d = { kilometraje: entero(kilometraje), proximaKm: entero(proximaKm), proximaFecha, proximaNota: nota.trim() };
-    if (d.kilometraje !== null && d.proximaKm !== null && d.proximaKm <= d.kilometraje) {
+    const d = { proximaKm: entero(proximaKm), proximaFecha, proximaNota: nota.trim() };
+    if (o.kilometraje !== null && d.proximaKm !== null && d.proximaKm <= o.kilometraje) {
       return avisar('Revisa el kilometraje', 'La próxima revisión debe ser a más kilómetros que los actuales.');
     }
     if (await guardar(() => repo.guardarRevision(o.id, d))) avisar('Guardado', 'El cliente ya puede verlo en la app.');
@@ -50,7 +49,6 @@ export function ProximaRevision({ orden: o, editable, ocupado, guardar }: {
       </Chips>
       <T v="suave">{proximaFecha ? `Fecha: ${fecha(proximaFecha)}` : 'Sin fecha.'}</T>
       <Campo etiqueta="Qué se revisa" placeholder="Alinear luces, garantía" value={nota} onChangeText={setNota} />
-      <Campo etiqueta="Kilometraje actual" placeholder="85000" value={kilometraje} onChangeText={setKilometraje} keyboardType="number-pad" maxLength={7} />
       <Campo etiqueta="Próxima a los (km)" placeholder="Opcional" value={proximaKm} onChangeText={setProximaKm} keyboardType="number-pad" maxLength={7} />
       <Boton titulo="Guardar revisión" tipo="linea" onPress={enviar} ocupado={ocupado} />
     </Tarjeta>

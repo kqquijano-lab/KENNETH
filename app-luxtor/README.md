@@ -56,6 +56,7 @@ Cada vehículo recibe un código de un solo uso. El cliente escribe la placa y e
 | --- | --- |
 | Colores y letra | `src/ui/tema.ts` |
 | Servicios, checklist, WhatsApp | `src/lib/catalogo.ts` |
+| Textos de garantía, checklist y orden | `src/lib/formularios.ts` |
 | Trabajos de la página en la fototeca | `src/lib/trabajosWeb.ts` |
 | Sucursales | tabla `sucursales` en Supabase (demo: `catalogo.ts`) |
 | POS, bancos, cuotas y formas de entrega | `src/lib/dinero.ts` |
@@ -68,12 +69,17 @@ npm run typecheck
 npm run test:permisos   # necesita PostgreSQL local
 ```
 
+## Formularios
+
+La orden de trabajo, el checklist de 33 puntos y la garantía se llenan y se firman con el dedo dentro de cada orden, y salen en PDF tamaño carta con el logo. Cuando el cliente firma el checklist o la garantía, ese documento ya no se puede cambiar; solo un administrador puede quitar la firma para corregir. El cliente ve los tres en su cuenta.
+
 ## Ventas e inventario
 
 Solo para el personal: vender (contado o crédito; efectivo, tarjeta, cuotas, transferencia, cheque o combinados), abonos, corte por periodo, productos y existencias por sucursal. Cada venta guarda quién vendió, la entrega y por dónde pidió el cliente; cada pago, el POS o banco y las cuotas, para cuadrar la caja. Los servicios se venden sin llevar existencias. Los precios son por unidad; un par son 2 unidades. Los clientes quedan guardados al vender y solo los ve el personal. Los costos, la ganancia y anular ventas son solo de administradores. Las ventas son en quetzales; El Salvador no está incluido. "Copiar de luxtor.gt" trae el catálogo de la tienda sin costos ni existencias.
 
 ## Pendiente
 
+- El formulario de la orden dice "con un % de anticipo" sin el número: falta que Luxtor lo defina (`src/lib/formularios.ts`).
 - Recuperar contraseña y notificaciones push (hoy el aviso al cliente sale por WhatsApp).
 - Falta copiar de SES4 Escuintla y Chimaltenango (cada una tiene su propio acceso) y casi todos los costos. La factura FEL se sigue haciendo allá; en la venta se anota su número.
 - La venta no se sincroniza con el inventario de la tienda en línea.
