@@ -188,7 +188,11 @@ export type NuevaVenta = Pick<
 /** Un pago recibido, con la venta a la que pertenece. */
 export type Cobro = Pago & { ventaId: string; sucursalId: string };
 
+/** Cliente guardado de ventas anteriores. No es una cuenta de la app. */
+export type ClienteVenta = { id: string; nombre: string; nit: string; telefono: string };
+
 export interface RepoVentas {
+  clientesVenta(): Promise<ClienteVenta[]>;
   productos(): Promise<Producto[]>;
   /** `costo` indefinido no lo cambia; null lo borra. Devuelve el id. */
   guardarProducto(d: DatosProducto, costo?: number | null, id?: string): Promise<string>;

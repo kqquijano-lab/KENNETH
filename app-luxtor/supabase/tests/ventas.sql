@@ -53,8 +53,15 @@ set request.uid = '00000000-0000-0000-0000-00000000000a';
 update public.productos set es_servicio = false where id = '20000000-0000-0000-0000-000000000003';
 select public.anular_venta('30000000-0000-0000-0000-000000000006');
 select pg_temp.es($$select count(*) || '/' || sum(cantidad) from public.existencias$$, '1/8', 'anular devuelve solo lo que se descontó');
+-- 0007: clientes.
+set request.uid = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.venta6(7,'{"cliente":"Ana Prueba","nit":"123","telefono":"5555"}','{"metodo":"efectivo","monto":200}');
+select pg_temp.venta6(8,'{"cliente":"ANA PRUEBA","nit":"123"}','{"metodo":"efectivo","monto":200}');
+select pg_temp.es($$select string_agg(nombre || nit || telefono, ',') from public.clientes$$, 'Ana Prueba1235555', 'la venta guarda al cliente una sola vez y conserva su teléfono');
+select pg_temp.debe_fallar($$delete from public.clientes$$, 'borrar clientes');
 set request.uid = '00000000-0000-0000-0000-0000000000c2';
 select pg_temp.es($$select (select count(*) from public.ventas) + (select count(*) from public.productos) + (select count(*) from public.venta_pagos) || ''$$, '0', 'el cliente no ve ventas ni productos internos');
+select pg_temp.es($$select count(*)::text from public.clientes$$, '0', 'el cliente no ve a otros clientes');
 select pg_temp.debe_fallar($$select pg_temp.venta(3,'credito',0,'[]')$$, 'que un cliente registre ventas');
 select pg_temp.debe_fallar($$select public.ajustar_existencia('20000000-0000-0000-0000-000000000001','amatitlan',1,'')$$, 'que un cliente mueva inventario');
 set role anon; set request.uid = '';

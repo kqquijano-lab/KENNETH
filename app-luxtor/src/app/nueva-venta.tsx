@@ -19,8 +19,8 @@ export default function NuevaVenta() {
   const { orden } = useLocalSearchParams<{ orden?: string }>();
   const yo = useSesion().perfil?.id ?? '';
   const { datos, error, recargar } = useCarga(async () => {
-    const [productos, sucursales, equipo, o] = await Promise.all([repo.productos(), repo.sucursales(), repo.equipo(), orden ? repo.orden(orden) : null]);
-    return { productos: productos.filter((p) => p.activo), sucursales: sucursales.filter(vendeEnQuetzales), equipo, o };
+    const [productos, sucursales, equipo, clientes, o] = await Promise.all([repo.productos(), repo.sucursales(), repo.equipo(), repo.clientesVenta(), orden ? repo.orden(orden) : null]);
+    return { productos: productos.filter((p) => p.activo), sucursales: sucursales.filter(vendeEnQuetzales), equipo, clientes, o };
   }, orden);
   // Un solo id por pantalla: si falla el internet y se reintenta, no se cobra dos veces.
   const id = useRef(nuevoId()).current;
@@ -51,6 +51,10 @@ export default function NuevaVenta() {
   }, [datos]);
 
   const encontrados = q.trim() ? datos?.productos.filter((p) => normalizar(`${p.codigo} ${p.nombre}`).includes(normalizar(q))).slice(0, 8) : [];
+  // Se busca por nombre o NIT, y se deja de sugerir cuando ya está elegido.
+  const buscado = normalizar(cliente.nombre || cliente.nit);
+  const conocidos = buscado.length < 2 ? [] : (datos?.clientes ?? [])
+    .filter((c) => normalizar(`${c.nombre} ${c.nit}`).includes(buscado) && !(c.nombre === cliente.nombre && c.nit === (cliente.nit || 'CF'))).slice(0, 5);
   const agregar = (p: Producto) => {
     setLineas((l) => l.some((x) => x.productoId === p.id)
       ? l.map((x) => (x.productoId === p.id ? { ...x, cantidad: x.cantidad + 1 } : x))
@@ -130,7 +134,7 @@ export default function NuevaVenta() {
               <Tarjeta key={l.clave}>
                 {l.productoId ? <T v="fuerte">{l.nombre}</T> : <Campo etiqueta="Servicio" placeholder="Instalación" value={l.nombre} onChangeText={(nombre) => editar(l.clave, { nombre })} />}
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-                  <View style={{ flex: 1 }}><Campo etiqueta="Precio (Q)" value={l.precio} onChangeText={(precio) => editar(l.clave, { precio })} keyboardType="decimal-pad" /></View>
+                  <View style={{ flex: 1 }}><Campo etiqueta="Precio por unidad (Q)" value={l.precio} onChangeText={(precio) => editar(l.clave, { precio })} keyboardType="decimal-pad" /></View>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Redondo icono={l.cantidad > 1 ? 'remove' : 'trash-outline'} etiqueta={l.cantidad > 1 ? `Quitar uno de ${l.nombre}` : `Quitar ${l.nombre}`}
                       onPress={() => (l.cantidad > 1 ? editar(l.clave, { cantidad: l.cantidad - 1 }) : setLineas((x) => x.filter((y) => y !== l)))} />
@@ -138,6 +142,13 @@ export default function NuevaVenta() {
                     <Redondo icono="add" etiqueta={`Agregar otro ${l.nombre}`} onPress={() => editar(l.clave, { cantidad: l.cantidad + 1 })} />
                   </View>
                 </View>
+                {p && !p.esServicio ? (
+                  <Chips>
+                    <Chip titulo="1 unidad" activo={l.cantidad === 1} onPress={() => editar(l.clave, { cantidad: 1 })} />
+                    <Chip titulo="1 par" activo={l.cantidad === 2} onPress={() => editar(l.clave, { cantidad: 2 })} />
+                    <T v="fuerte" style={{ alignSelf: 'center' }}>{quetzales((l.cantidad * centavos(monto(l.precio) ?? 0)) / 100)}</T>
+                  </Chips>
+                ) : null}
                 {hay !== undefined && hay < l.cantidad ? <T v="suave" style={{ color: C.ambar }}>El sistema solo tiene {hay} en esta sucursal. Puedes vender, y revisa el conteo después.</T> : null}
               </Tarjeta>
             );
@@ -151,6 +162,9 @@ export default function NuevaVenta() {
           <Tarjeta>
             <T v="seccion">Cliente</T>
             <Campo etiqueta="Nombre" placeholder="Consumidor final" value={cliente.nombre} onChangeText={(nombre) => setCliente((c) => ({ ...c, nombre }))} />
+            {conocidos.map((c) => (
+              <Boton key={c.id} titulo={`${c.nombre} · ${c.nit}`} tipo="linea" icono="person-outline" onPress={() => setCliente({ nombre: c.nombre, nit: c.nit, telefono: c.telefono })} />
+            ))}
             <Campo etiqueta="NIT" placeholder="CF" value={cliente.nit} onChangeText={(nit) => setCliente((c) => ({ ...c, nit }))} autoCapitalize="characters" autoCorrect={false} />
             <Campo etiqueta="Teléfono" value={cliente.telefono} onChangeText={(telefono) => setCliente((c) => ({ ...c, telefono }))} keyboardType="phone-pad" />
           </Tarjeta>

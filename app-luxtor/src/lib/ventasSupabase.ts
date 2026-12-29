@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Pago, RepoVentas, Venta } from './tipos';
+import type { ClienteVenta, Pago, RepoVentas, Venta } from './tipos';
 
 type Fila = Record<string, any>;
 type Resp = { error: { message: string } | null };
@@ -51,6 +51,10 @@ export function ventasSupabase(sb: SupabaseClient, { dato, ok }: Ayudas): RepoVe
   }
 
   return {
+    async clientesVenta() {
+      const filas = await todas((a, b) => sb.from('clientes').select('id, nombre, nit, telefono').order('nombre').order('id').range(a, b));
+      return filas as ClienteVenta[];
+    },
     async productos() {
       const filas = await todas((a, b) =>
         sb.from('productos').select('*, producto_costos(costo), existencias(sucursal_id, cantidad)').order('nombre').order('id').range(a, b),

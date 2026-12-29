@@ -29,7 +29,7 @@ export default function Inventario() {
     (p) => (!categoria || p.categoria === categoria) && normalizar(`${p.codigo} ${p.nombre}`).includes(normalizar(q)),
   );
   const importar = async () => {
-    const si = await confirmar('Copiar de luxtor.gt', 'Agrega los productos que falten y actualiza nombre, precio y foto de los que ya se copiaron. No cambia códigos, costos ni existencias.', 'Copiar');
+    const si = await confirmar('Copiar de luxtor.gt', 'OJO: en luxtor.gt los precios suelen ser por par, y aquí son por unidad. Los productos copiados de SES4 quedarían repetidos. Agrega los productos que falten y actualiza nombre, precio y foto de los que ya se copiaron. No cambia códigos, costos ni existencias.', 'Copiar');
     if (si) correr(async () => {
       const l = await catalogoTienda();
       await repo.importarProductos(l);
