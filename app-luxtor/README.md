@@ -32,7 +32,9 @@ update public.perfiles set rol = 'admin' where email = 'tu-correo';
 
 El resto del equipo se agrega desde la app: **Cuenta > Administrar equipo**.
 
-Antes de abrir la app a clientes, configura un correo propio (SMTP) en **Authentication > Emails**: el de prueba de Supabase solo escribe a los miembros del proyecto.
+Los enlaces de los correos (confirmar cuenta, contraseña nueva) abren la **Site URL** de **Authentication > URL Configuration**: debe ser la dirección de la app publicada, `https://kqquijano-lab.github.io/kenneth/app/`.
+
+Antes de que se registren técnicos o clientes, configura un correo propio (SMTP) en **Authentication > Emails**: el de prueba de Supabase solo escribe a los miembros del proyecto.
 
 El plan gratuito de Supabase acepta archivos de hasta 50 MB. Si subes ese límite, cambia también `MAX_MB` en `src/ui/Archivos.tsx`.
 

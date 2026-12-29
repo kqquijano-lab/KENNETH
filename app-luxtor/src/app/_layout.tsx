@@ -38,6 +38,7 @@ function Navegacion() {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="calificar" options={{ title: 'Calificar', headerBackVisible: false }} />
+      <Stack.Screen name="clave" options={{ title: 'Contraseña nueva', headerBackVisible: false }} />
       <Stack.Protected guard={!perfil}>
         <Stack.Screen name="entrar" options={{ headerShown: false }} />
       </Stack.Protected>

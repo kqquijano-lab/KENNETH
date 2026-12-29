@@ -33,6 +33,14 @@ export default function Entrar() {
     });
   };
 
+  const olvide = () => {
+    if (!f.email.includes('@')) return avisar('Escribe tu correo', 'Ponlo arriba y toca otra vez “Olvidé mi contraseña”.');
+    correr(async () => {
+      await repo.pedirClave(f.email);
+      avisar('Revisa tu correo', `Si ${f.email.trim()} tiene cuenta, te llegará un enlace para poner una contraseña nueva. Vence en una hora. Mira también en spam.`);
+    });
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <Pantalla conTabs>
@@ -66,6 +74,7 @@ export default function Entrar() {
           <Campo etiqueta="Correo" value={f.email} onChangeText={(email) => setF({ ...f, email })} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />
           <Campo etiqueta="Contraseña" value={f.clave} onChangeText={(clave) => setF({ ...f, clave })} secureTextEntry autoCapitalize="none" autoComplete={nueva ? 'new-password' : 'current-password'} onSubmitEditing={enviar} />
           <Boton titulo={nueva ? 'Crear cuenta' : 'Entrar'} onPress={enviar} ocupado={ocupado} />
+          {nueva ? null : <Boton titulo="Olvidé mi contraseña" tipo="linea" onPress={olvide} desactivado={ocupado} />}
           <Boton titulo={nueva ? 'Ya tengo cuenta' : 'Crear una cuenta'} tipo="linea" onPress={() => setNueva(!nueva)} desactivado={ocupado} />
         </Tarjeta>
       </Pantalla>

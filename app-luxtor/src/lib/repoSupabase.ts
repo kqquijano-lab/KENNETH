@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { File, UploadType } from 'expo-file-system';
 import { AppState, Platform } from 'react-native';
 import { almacenSesion } from './almacen';
-import { CHECKLIST_BASE } from './catalogo';
+import { CHECKLIST_BASE, WEB } from './catalogo';
 import type { ArchivoLocal, Orden, Perfil, Repo, Vehiculo } from './tipos';
 import { normalizar } from './util';
 import { ventasSupabase } from './ventasSupabase';
@@ -13,6 +13,8 @@ const TRADUCCIONES: [RegExp, string][] = [
   [/invalid login credentials/i, 'El correo o la contraseña no son correctos.'],
   [/email not confirmed/i, 'Primero confirma tu correo con el enlace que te enviamos.'],
   [/already registered/i, 'Ya existe una cuenta con ese correo. Inicia sesión.'],
+  [/different from the old password/i, 'Esa ya es tu contraseña. Escribe una distinta, o inicia sesión con ella.'],
+  [/session.*(missing|not found)|refresh token|invalid jwt|token.*expired|expired.*token/i, 'El enlace venció o ya se usó. Pide uno nuevo.'],
   [/password should be/i, 'La contraseña es muy corta o muy fácil de adivinar.'],
   [/vehiculos_placa_key/i, 'Ya hay un vehículo registrado con esa placa.'],
   [/orden_firmas_orden_id/i, 'Ya hay una firma ahí. Desliza hacia abajo para actualizar.'],
@@ -22,7 +24,7 @@ const TRADUCCIONES: [RegExp, string][] = [
   [/network request failed|failed to fetch/i, 'No hay conexión. Revisa tu internet e intenta otra vez.'],
   [/cannot coerce/i, 'No se encontró, o esta cuenta no tiene acceso.'],
   [/not authorized/i, 'Todavía no podemos enviar correos a esa dirección. Escríbenos por WhatsApp.'],
-  [/rate limit/i, 'Demasiados intentos. Espera unos minutos.'],
+  [/for security purposes|rate limit/i, 'Demasiados intentos. Espera unos minutos.'],
 ];
 function fallar(e: { message: string }): never {
   throw new Error(TRADUCCIONES.find(([r]) => r.test(e.message))?.[1] ?? e.message);
@@ -158,6 +160,18 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
       });
       if (r.error) fallar(r.error);
       return r.data.session ? perfil(r.data.session.user.id) : null;
+    },
+    async pedirClave(email) {
+      ok(await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${WEB}/clave` }));
+    },
+    async cambiarClave({ acceso, refresco }, clave) {
+      dato(await sb.auth.setSession({ access_token: acceso, refresh_token: refresco }));
+      const r = await sb.auth.updateUser({ password: clave });
+      if (r.error) {
+        await sb.auth.signOut({ scope: 'local' });
+        fallar(r.error);
+      }
+      return perfil(r.data.user.id);
     },
     async salir() {
       ok(await sb.auth.signOut({ scope: 'local' }));

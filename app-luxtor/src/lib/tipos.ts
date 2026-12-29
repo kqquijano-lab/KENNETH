@@ -57,6 +57,7 @@ export type Recepcion = {
   observaciones: string;
   pertenencias: string;
 };
+export type EnlaceClave = { acceso: string; refresco: string };
 export type TrabajoPorCalificar = { titulo: string; carro: string; tecnico: string; lista: boolean; calificada: boolean };
 /** `costo` es lo que vale cada unidad. */
 export type Insumo = { id: string; ordenId: string; tecnicoId: string | null; nombre: string; cantidad: number; costo: number; creado: string };
@@ -136,6 +137,10 @@ export interface Repo extends RepoVentas {
   /** Devuelve null si falta confirmar el correo. */
   registrar(d: { nombre: string; telefono: string; email: string; clave: string }): Promise<Perfil | null>;
   salir(): Promise<void>;
+  /** Envía el enlace para poner una contraseña nueva. No dice si la cuenta existe. */
+  pedirClave(email: string): Promise<void>;
+  /** Con los datos que trae ese enlace. Deja la sesión iniciada. */
+  cambiarClave(enlace: EnlaceClave, clave: string): Promise<Perfil>;
   eliminarCuenta(): Promise<void>;
   actualizarPerfil(d: { nombre: string; telefono: string }): Promise<void>;
 

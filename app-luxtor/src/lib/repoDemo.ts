@@ -157,6 +157,8 @@ export function crearRepoDemo(): Repo {
         b.sesion = p.id;
         return copia(p);
       }),
+    pedirClave: async () => {},
+    cambiarClave: async () => { throw new Error('En la demostración no hay contraseñas.'); },
     salir: () => cambiar((b) => void (b.sesion = null)),
     eliminarCuenta: () =>
       cambiar((b) => {
