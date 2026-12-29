@@ -4,15 +4,16 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { ESTADOS, ESTADOS_ITEM, MODULOS } from '../../lib/catalogo';
 import { repo } from '../../lib/repo';
-import { esPersonal, useSesion } from '../../lib/sesion';
+import { esOficina, esPersonal, useSesion } from '../../lib/sesion';
 import type { Estado, ItemChecklist, OrdenDetalle } from '../../lib/tipos';
 import { numeroVenta, quetzales } from '../../lib/dinero';
-import { mensajeAvance } from '../../lib/mensajes';
+import { mensajeAvance, mensajeCalificar } from '../../lib/mensajes';
 import { fecha, km, numeroOrden, confirmar, useCarga, useCola, whatsapp, type Guardar } from '../../lib/util';
 import { Archivos } from '../../ui/Archivos';
 import { Boton, Campo, Cargando, Chip, Chips, nombreCarro, Pantalla, Placa, T, Tarjeta } from '../../ui/base';
 import { Firmas, firmado } from '../../ui/Firmas';
 import { Garantia } from '../../ui/Garantia';
+import { Insumos } from '../../ui/Insumos';
 import { MapaGolpes } from '../../ui/MapaGolpes';
 import { ProximaRevision } from '../../ui/ProximaRevision';
 import { Calificar, QuienTrabaja, Recepcion } from '../../ui/Recepcion';
@@ -66,6 +67,7 @@ export default function PantallaOrden() {
 }
 
 function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal: boolean; ocupado: boolean; guardar: Guardar }) {
+  const oficina = esOficina(useSesion().perfil);
   const [nuevo, setNuevo] = useState('');
   const hechos = o.trabajos.filter((t) => t.hecho).length;
   const cambiar = (e: Estado) => e !== o.estado && guardar(() => repo.cambiarEstado(o.id, e));
@@ -118,11 +120,15 @@ function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal:
         ) : null}
         {o.descripcion ? <T v="suave">{o.descripcion}</T> : null}
       </Tarjeta>
-      {personal ? <QuienTrabaja orden={o} guardar={guardar} /> : null}
+      {oficina ? <QuienTrabaja orden={o} guardar={guardar} /> : null}
+      {personal ? <Insumos orden={o} guardar={guardar} /> : null}
       <ProximaRevision orden={o} editable={personal} ocupado={ocupado} guardar={guardar} />
-      {personal ? <Boton titulo="Cobrar esta orden" icono="cash-outline" onPress={() => router.push({ pathname: '/nueva-venta', params: { orden: o.id } })} /> : null}
-      {personal ? <VentasDeOrden id={o.id} /> : null}
+      {oficina ? <Boton titulo="Cobrar esta orden" icono="cash-outline" onPress={() => router.push({ pathname: '/nueva-venta', params: { orden: o.id } })} /> : null}
+      {oficina ? <VentasDeOrden id={o.id} /> : null}
       <Calificar orden={o} guardar={guardar} />
+      {personal && ['listo', 'entregado'].includes(o.estado) && o.calificacionOrigen !== 'cliente' && o.vehiculo.clienteTelefono ? (
+        <Boton titulo="Pedir calificación por WhatsApp" tipo="linea" icono="star-outline" onPress={() => whatsapp(o.vehiculo.clienteTelefono, mensajeCalificar(o))} />
+      ) : null}
       <Firmas orden={o} documento="orden" editable={personal} guardar={guardar} />
       <Boton titulo="Ver datos del vehículo" tipo="linea" icono="car-sport-outline" onPress={() => router.push(`/vehiculo/${o.vehiculoId}`)} />
     </>

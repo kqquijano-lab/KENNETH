@@ -70,6 +70,8 @@ export const CHECKLIST_BASE: { categoria: string; nombre: string }[] = Object.en
 }).flatMap(([categoria, nombres]) => nombres.map((nombre) => ({ categoria, nombre })));
 
 export const TIENDA = 'https://luxtor.gt';
+/** Donde está publicada la versión web: de aquí sale el enlace para calificar. */
+export const WEB = 'https://kqquijano-lab.github.io/kenneth/app';
 export const WHATSAPP = '50230916587';
 export const PRIVACIDAD = `${TIENDA}/policies/privacy-policy`;
 

@@ -16,6 +16,7 @@ const TRADUCCIONES: [RegExp, string][] = [
   [/password should be/i, 'La contraseña es muy corta o muy fácil de adivinar.'],
   [/vehiculos_placa_key/i, 'Ya hay un vehículo registrado con esa placa.'],
   [/orden_firmas_orden_id/i, 'Ya hay una firma ahí. Desliza hacia abajo para actualizar.'],
+  [/instaladores_distintos/i, 'El técnico 1 y el técnico 2 deben ser personas distintas.'],
   [/productos_codigo_key/i, 'Ya hay un producto con ese código.'],
   [/vehiculos_placa_check/i, 'La placa debe tener de 3 a 10 letras y números.'],
   [/network request failed|failed to fetch/i, 'No hay conexión. Revisa tu internet e intenta otra vez.'],
@@ -83,6 +84,11 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
     proximaKm: f.proxima_km,
     proximaNota: f.proxima_nota,
     calificacion: f.calificacion,
+    calificacionNota: f.calificacion_nota,
+    calificacionOrigen: f.calificacion_origen,
+    codigoPublico: f.codigo_publico,
+    instaladorId: f.instalador_id,
+    instalador2Id: f.instalador2_id,
     tecnico: f.tecnico,
     tecnico2: f.tecnico2,
     vendedor: f.vendedor,
@@ -267,11 +273,46 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
     async completarChecklist(orden) {
       ok(await sb.from('orden_checklist').update({ estado: 'ok' }).eq('orden_id', orden).eq('estado', 'pendiente'));
     },
-    async guardarOrden(id, d) {
-      ok(await sb.from('ordenes').update(d).eq('id', id));
+    async guardarOrden(id, { instaladorId, instalador2Id, ...d }) {
+      // Lo que llega sin definir no se envía, así que no cambia.
+      ok(await sb.from('ordenes').update({ ...d, instalador_id: instaladorId, instalador2_id: instalador2Id }).eq('id', id));
     },
-    async calificar(p_orden, p_calificacion) {
-      ok(await sb.rpc('calificar_orden', { p_orden, p_calificacion }));
+    async calificar(p_orden, p_calificacion, p_nota) {
+      ok(await sb.rpc('calificar_orden', { p_orden, p_calificacion, p_nota }));
+    },
+    async verCalificacion(p_codigo) {
+      return dato(await sb.rpc('ver_calificacion', { p_codigo }));
+    },
+    async calificarConCodigo(p_codigo, p_calificacion, p_nota) {
+      ok(await sb.rpc('calificar_con_codigo', { p_codigo, p_calificacion, p_nota }));
+    },
+    async insumos(f) {
+      let q = sb.from('orden_insumos').select('*').order('creado').limit(1000);
+      if (f.ordenId) q = q.eq('orden_id', f.ordenId);
+      if (f.desde) q = q.gte('creado', f.desde);
+      if (f.hasta) q = q.lt('creado', f.hasta);
+      return dato(await q).map((i: Fila) => ({ id: i.id, ordenId: i.orden_id, tecnicoId: i.tecnico_id, nombre: i.nombre, cantidad: i.cantidad, costo: Number(i.costo), creado: i.creado }));
+    },
+    async anotarInsumo(orden_id, { tecnicoId, nombre, cantidad, costo }) {
+      ok(await sb.from('orden_insumos').insert({ orden_id, tecnico_id: tecnicoId, nombre, cantidad, costo }));
+    },
+    async quitarInsumo(id) {
+      const r = dato(await sb.from('orden_insumos').delete().eq('id', id).select('id'));
+      if (!r.length) throw new Error('Solo quien lo anotó o un administrador puede quitarlo.');
+    },
+    async gananciasTecnicos(p_desde, p_hasta) {
+      const r: Fila[] = dato(await sb.rpc('ganancias_tecnicos', { p_desde, p_hasta }));
+      return r.map((g) => ({
+        tecnicoId: g.tecnico_id, tecnico: g.tecnico, ordenId: g.orden_id, numero: g.numero, titulo: g.titulo, carro: g.carro, fecha: g.fecha, cobrada: g.cobrada,
+        instalacion: Number(g.instalacion), comision: Number(g.comision), tecnicos: g.tecnicos, ganado: Number(g.ganado),
+        calificacion: g.calificacion, calificacionNota: g.calificacion_nota, calificacionOrigen: g.calificacion_origen,
+      }));
+    },
+    async comision() {
+      return Number((dato(await sb.from('ajustes').select('comision_tecnico').single()) as Fila).comision_tecnico);
+    },
+    async cambiarComision(comision_tecnico) {
+      ok(await sb.from('ajustes').update({ comision_tecnico }).eq('id', true));
     },
     async guardarGarantia(orden_id, { factura, sticker, marchamo, sellos, productos }, id) {
       const fila = { factura, sticker, marchamo, sellos, productos };

@@ -1,8 +1,10 @@
 import { Asset } from 'expo-asset';
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
+import type { Archivo } from './tipos';
+import { avisar } from './util';
 
 /** Una imagen de la app lista para ponerla dentro de un documento. */
 export async function imagen(modulo: number) {
@@ -30,4 +32,26 @@ export async function imprimir(html: string) {
   });
   marco.contentWindow!.focus();
   marco.contentWindow!.print();
+}
+
+/** Manda una foto, video o documento por WhatsApp u otra app. Sale del número que esté abierto en ese teléfono. */
+export async function compartir(a: Archivo) {
+  const extension = /\.([a-z0-9]{1,5})(?:\?|$)/i.exec(a.url)?.[1]?.toLowerCase() ?? (a.tipo === 'video' ? 'mp4' : a.tipo === 'foto' ? 'jpg' : 'pdf');
+  const nombre = `luxtor-${a.id}.${extension}`;
+  if (Platform.OS !== 'web') {
+    const destino = new File(Paths.cache, nombre);
+    if (!destino.exists) await File.downloadFileAsync(a.url, destino);
+    return Sharing.shareAsync(destino.uri);
+  }
+  const blob = await (await fetch(a.url)).blob();
+  const files = [new window.File([blob], nombre, { type: blob.type })];
+  if (navigator.canShare?.({ files })) {
+    // Cerrar la ventana de compartir no es una falla.
+    return navigator.share({ files }).catch((e) => { if (e.name !== 'AbortError') throw e; });
+  }
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(blob);
+  enlace.download = nombre;
+  enlace.click();
+  avisar('Archivo descargado', 'Esta computadora no puede mandarlo directo. Arrástralo al chat del cliente en WhatsApp Web.');
 }

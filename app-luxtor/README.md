@@ -3,8 +3,9 @@
 Una sola app con dos versiones. Al iniciar sesión, cada persona ve la suya según su rol.
 
 - **Cliente:** Mis carros, avance de cada orden, checklist, fotos, videos, documentos, resultado final, fototeca, productos y ubicaciones.
-- **Personal:** recibir carros, crear órdenes, cambiar la etapa, llenar el checklist, subir archivos y publicar en la fototeca.
-- **Administrador:** lo mismo que el personal, más dar o quitar acceso al equipo.
+- **Técnico:** solo las órdenes donde está asignado (checklist, fotos, firmas, insumos) y lo que gana por quincena.
+- **Vendedor:** recibir carros, asignar técnicos, vender, crear órdenes, cambiar la etapa, llenar el checklist, subir archivos y publicar en la fototeca.
+- **Administrador:** lo mismo que el vendedor, más costos, ganancias, técnicos y dar o quitar acceso al equipo.
 
 Hecha con Expo (React Native) y Supabase (cuentas, base de datos y archivos).
 
@@ -73,12 +74,19 @@ npm run test:permisos   # necesita PostgreSQL local
 
 La orden de trabajo, el checklist de 33 puntos y la garantía se llenan y se firman con el dedo dentro de cada orden, y salen en PDF tamaño carta con el logo. Cuando el cliente firma el checklist o la garantía, ese documento ya no se puede cambiar; solo un administrador puede quitar la firma para corregir. El cliente ve los tres en su cuenta.
 
+## Técnicos
+
+Al técnico le toca un porcentaje de la instalación (40% de inicio; un administrador lo cambia en **Técnicos**). Cuenta lo que en la venta va como servicio, no los productos ni el descuento. Aparece cuando la orden está lista y cobrada, y si son dos técnicos se reparte igual. El porcentaje queda fijo al terminar cada trabajo. Los insumos se anotan aparte y no se descuentan solos. La app calcula, pero no registra que ya se le pagó.
+
+El cliente califica desde su cuenta o con un enlace por WhatsApp (`/calificar`), que necesita la versión web publicada. Ningún técnico puede calificarse a sí mismo desde su cuenta.
+
 ## Ventas e inventario
 
 Solo para el personal: vender (contado o crédito; efectivo, tarjeta, cuotas, transferencia, cheque o combinados), abonos, corte por periodo, productos y existencias por sucursal. Cada venta guarda quién vendió, la entrega y por dónde pidió el cliente; cada pago, el POS o banco y las cuotas, para cuadrar la caja. Los servicios se venden sin llevar existencias. Los precios son por unidad; un par son 2 unidades. Los clientes quedan guardados al vender y solo los ve el personal. Los costos, la ganancia y anular ventas son solo de administradores. Las ventas son en quetzales; El Salvador no está incluido. "Copiar de luxtor.gt" trae el catálogo de la tienda sin costos ni existencias.
 
 ## Pendiente
 
+- Mandar avances solos desde el WhatsApp de la empresa: requiere la API de WhatsApp Business de Meta. Hoy las fotos se comparten con el WhatsApp abierto en ese teléfono.
 - El formulario de la orden dice "con un % de anticipo" sin el número: falta que Luxtor lo defina (`src/lib/formularios.ts`).
 - Recuperar contraseña y notificaciones push (hoy el aviso al cliente sale por WhatsApp).
 - Falta copiar de SES4 Escuintla y Chimaltenango (cada una tiene su propio acceso) y casi todos los costos. La factura FEL se sigue haciendo allá; en la venta se anota su número.

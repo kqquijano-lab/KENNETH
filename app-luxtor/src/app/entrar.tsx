@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ES_DEMO, repo } from '../lib/repo';
-import { DEMO_CLIENTE, DEMO_PERSONAL } from '../lib/repoDemo';
+import { DEMO_CLIENTE, DEMO_PERSONAL, DEMO_TECNICO } from '../lib/repoDemo';
 import { useSesion } from '../lib/sesion';
 import type { Perfil } from '../lib/tipos';
 import { avisar, useAccion } from '../lib/util';
@@ -51,6 +51,7 @@ export default function Entrar() {
             <T v="suave">Datos de ejemplo guardados solo en este teléfono.</T>
             <Boton titulo="Entrar como cliente" icono="person-outline" onPress={() => correr(async () => listo(await repo.entrar(DEMO_CLIENTE, '')))} />
             <Boton titulo="Entrar como personal" tipo="linea" icono="construct-outline" onPress={() => correr(async () => listo(await repo.entrar(DEMO_PERSONAL, '')))} />
+            <Boton titulo="Entrar como técnico" tipo="linea" icono="build-outline" onPress={() => correr(async () => listo(await repo.entrar(DEMO_TECNICO, '')))} />
           </Tarjeta>
         ) : null}
 

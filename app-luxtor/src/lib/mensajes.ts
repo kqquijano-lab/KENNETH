@@ -1,4 +1,4 @@
-import { ESTADOS } from './catalogo';
+import { ESTADOS, WEB } from './catalogo';
 import type { Orden, OrdenDetalle } from './tipos';
 import { fecha, km, numeroOrden } from './util';
 
@@ -24,6 +24,9 @@ export function mensajeAvance(o: OrdenDetalle) {
     `Orden ${numeroOrden(o.numero)}`,
   ].filter(Boolean).join('\n\n');
 }
+
+export const mensajeCalificar = (o: Orden) =>
+  `${saludo(o)}, gracias por confiar en Luxtor. ¿Cómo te atendimos con tu ${carro(o)}? Califícanos aquí, toma un minuto: ${WEB}/calificar?c=${o.codigoPublico}`;
 
 export const mensajeRevision = (o: Orden) =>
   `${saludo(o)}, te escribimos de Luxtor. A tu ${carro(o)} le toca revisión${textoProxima(o) ? `: ${textoProxima(o)}` : ''}${

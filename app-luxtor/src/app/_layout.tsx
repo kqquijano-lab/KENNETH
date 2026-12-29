@@ -4,7 +4,7 @@ import {
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
-import { ProveedorSesion, esPersonal, useSesion } from '../lib/sesion';
+import { ProveedorSesion, esOficina, esPersonal, useSesion } from '../lib/sesion';
 import { Cargando } from '../ui/base';
 import { C, F } from '../ui/tema';
 
@@ -37,6 +37,7 @@ function Navegacion() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="calificar" options={{ title: 'Calificar', headerBackVisible: false }} />
       <Stack.Protected guard={!perfil}>
         <Stack.Screen name="entrar" options={{ headerShown: false }} />
       </Stack.Protected>
@@ -46,6 +47,8 @@ function Navegacion() {
       </Stack.Protected>
       <Stack.Protected guard={personal}>
         <Stack.Screen name="personal" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={esOficina(perfil)}>
         <Stack.Screen name="editar-vehiculo" options={{ title: 'Vehículo' }} />
         <Stack.Screen name="nueva-orden" options={{ title: 'Nueva orden de trabajo' }} />
         <Stack.Screen name="nueva-venta" options={{ title: 'Nueva venta' }} />

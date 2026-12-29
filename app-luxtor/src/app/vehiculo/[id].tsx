@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { repo } from '../../lib/repo';
-import { esPersonal, useSesion } from '../../lib/sesion';
+import { esOficina, esPersonal, useSesion } from '../../lib/sesion';
 import { confirmar, useAccion, useCarga, whatsapp } from '../../lib/util';
 import { Boton, Cargando, FotoCarro, nombreCarro, Pantalla, Placa, T, Tarjeta, Vacio } from '../../ui/base';
 import { C } from '../../ui/tema';
@@ -9,7 +9,9 @@ import { TarjetaOrden } from '../../ui/TarjetaOrden';
 
 export default function Vehiculo() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const personal = esPersonal(useSesion().perfil);
+  const { perfil } = useSesion();
+  const personal = esPersonal(perfil);
+  const oficina = esOficina(perfil);
   const { datos, error, cargando, recargar } = useCarga(async () => {
     const [v, ordenes] = await Promise.all([repo.vehiculo(id), repo.ordenes(id)]);
     return { v, ordenes };
@@ -46,7 +48,7 @@ export default function Vehiculo() {
             ))}
           </Tarjeta>
 
-          {personal ? (
+          {oficina ? (
             <>
               <Boton titulo="Nueva orden de trabajo" icono="add" onPress={() => router.push({ pathname: '/nueva-orden', params: { vehiculo: id } })} />
               <Boton titulo="Editar datos" tipo="linea" icono="create-outline" onPress={() => router.push({ pathname: '/editar-vehiculo', params: { id } })} />

@@ -6,7 +6,7 @@ import { crearDocumento } from '../lib/documentos';
 import { ANTES_DE_FIRMAR, FIRMANTES } from '../lib/formularios';
 import { imagen, imprimir } from '../lib/imprimir';
 import { repo } from '../lib/repo';
-import { esPersonal, useSesion } from '../lib/sesion';
+import { esOficina, useSesion } from '../lib/sesion';
 import type { Documento, OrdenDetalle, Papel } from '../lib/tipos';
 import { avisar, confirmar, fechaHora, useAccion, type Guardar } from '../lib/util';
 import { Boton, Campo, T, Tarjeta } from './base';
@@ -30,9 +30,9 @@ export function Firmas({ orden: o, documento, editable, guardar, pendiente }: {
   };
 
   const documentar = () => correr(async () => {
-    const personal = esPersonal(perfil);
+    const oficina = esOficina(perfil);
     const [sucursales, ventas, logo, carro] = await Promise.all([
-      repo.sucursales(), personal ? repo.ventas({ ordenId: o.id }) : [], imagen(require('../../assets/logo.png')), imagen(require('../../assets/carro-planos.png')),
+      repo.sucursales(), oficina ? repo.ventas({ ordenId: o.id }) : [], imagen(require('../../assets/logo.png')), imagen(require('../../assets/carro-planos.png')),
     ]);
     const vigentes = ventas.filter((v) => !v.anulada);
     await imprimir(crearDocumento(documento, {

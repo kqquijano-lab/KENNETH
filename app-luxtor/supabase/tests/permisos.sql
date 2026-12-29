@@ -22,7 +22,7 @@ update public.perfiles set rol = 'admin' where email = 'admin@x.gt';
 
 set role authenticated;
 set request.uid = '00000000-0000-0000-0000-00000000000a';
-select public.cambiar_rol('TEC@x.gt', 'tecnico');
+select public.cambiar_rol('TEC@x.gt', 'vendedor');
 select pg_temp.debe_fallar($$select public.cambiar_rol('nadie@x.gt','tecnico')$$, 'rol a correo inexistente');
 select pg_temp.debe_fallar($$select public.cambiar_rol('admin@x.gt','cliente')$$, 'que el admin se quite su rol');
 

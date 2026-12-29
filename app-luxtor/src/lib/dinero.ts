@@ -88,6 +88,14 @@ export function rango(p: Periodo) {
   const [a, b] = { hoy: [hoy, manana], ayer: [inicioDia(1), hoy], semana: [inicioDia(6), manana], mes: [mes, manana] }[p];
   return { desde: a.toISOString(), hasta: b.toISOString() };
 }
+/** Del 1 al 15, o del 16 a fin de mes. `n` son quincenas atrás. */
+export function quincena(n = 0) {
+  const h = new Date();
+  // Mitades de mes contadas desde el año 0, para restar sin casos especiales.
+  const q = (h.getFullYear() * 12 + h.getMonth()) * 2 + (h.getDate() > 15 ? 1 : 0) - n;
+  const inicio = (x: number) => new Date(Math.floor(x / 24), Math.floor(x / 2) % 12, x % 2 ? 16 : 1);
+  return { desde: inicio(q).toISOString(), hasta: inicio(q + 1).toISOString(), ultimo: new Date(inicio(q + 1).getTime() - 1).toISOString() };
+}
 /** Identificador único (UUID v4) hecho en el teléfono. */
 export const nuevoId = () =>
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {

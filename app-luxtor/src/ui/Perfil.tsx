@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { PRIVACIDAD, WHATSAPP } from '../lib/catalogo';
 import { ES_DEMO, repo } from '../lib/repo';
-import { useSesion } from '../lib/sesion';
+import { esOficina, useSesion } from '../lib/sesion';
 import { abrir, avisar, confirmar, useAccion, whatsapp } from '../lib/util';
 import { Boton, Campo, Marca, Pantalla, T, Tarjeta } from './base';
 
-const ROLES = { cliente: 'Cliente', tecnico: 'Técnico', admin: 'Administrador' };
+const ROLES = { cliente: 'Cliente', tecnico: 'Técnico', vendedor: 'Vendedor', admin: 'Administrador' };
 
 export function PantallaPerfil() {
   const { perfil, setPerfil } = useSesion();
@@ -48,7 +48,7 @@ export function PantallaPerfil() {
         />
       </Tarjeta>
       {perfil.rol === 'admin' ? <Boton titulo="Administrar equipo" tipo="linea" icono="people-outline" onPress={() => router.push('/equipo')} /> : null}
-      {perfil.rol !== 'cliente' ? <Boton titulo="Fototeca" tipo="linea" icono="images-outline" onPress={() => router.push('/personal/fototeca')} /> : null}
+      {esOficina(perfil) ? <Boton titulo="Fototeca" tipo="linea" icono="images-outline" onPress={() => router.push('/personal/fototeca')} /> : null}
       {perfil.rol === 'cliente' ? <Boton titulo="Escribir a Luxtor" tipo="linea" icono="logo-whatsapp" onPress={() => whatsapp(WHATSAPP)} /> : null}
       <Boton titulo="Política de privacidad" tipo="linea" icono="shield-checkmark-outline" onPress={() => abrir(PRIVACIDAD)} />
       <Boton titulo="Cerrar sesión" tipo="linea" icono="log-out-outline" onPress={salir} />

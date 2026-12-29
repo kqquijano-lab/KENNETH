@@ -13,7 +13,10 @@ type Ctx = {
 };
 const Contexto = createContext<Ctx>(null!);
 export const useSesion = () => useContext(Contexto);
+/** Todo el equipo, técnicos incluidos. */
 export const esPersonal = (p: Perfil | null) => !!p && p.rol !== 'cliente';
+/** Ve todo el taller y vende. Un técnico solo ve sus órdenes. */
+export const esOficina = (p: Perfil | null) => p?.rol === 'vendedor' || p?.rol === 'admin';
 
 export function ProveedorSesion({ children }: { children: ReactNode }) {
   const [perfil, setPerfil] = useState<Perfil | null>(null);

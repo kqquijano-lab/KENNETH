@@ -51,6 +51,7 @@ function Contenido({ ordenes, vehiculos, sucursales, ventas, deben }: {
 
   return (
     <>
+      {admin ? <Boton titulo="Técnicos: instalaciones y ganancias" tipo="linea" icono="wallet-outline" onPress={() => router.push('/personal/tecnicos')} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Cifra n={quetzales(vendido(ventas.filter((v) => new Date(v.creado).toISOString() >= inicioHoy)))} texto="Vendido hoy" color={C.ambar} />
         <Cifra n={quetzales(vendidoMes)} texto="Vendido este mes" />

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { MODULOS } from '../lib/catalogo';
 import { deCamara, deGaleria, documento } from '../lib/elegir';
+import { compartir } from '../lib/imprimir';
 import { repo } from '../lib/repo';
 import type { Archivo, ArchivoLocal, OrdenDetalle } from '../lib/tipos';
 import { abrir, confirmar, fechaHora, useAccion } from '../lib/util';
@@ -85,6 +86,11 @@ export function Archivos({ orden, modulo, editable, recargar }: {
               {a.nota ? <T>{a.nota}</T> : null}
               <T v="suave">{fechaHora(a.creado)}</T>
             </View>
+            {editable ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Mandar al cliente" hitSlop={12} disabled={ocupado} onPress={() => correr(() => compartir(a))} style={{ marginRight: 14 }}>
+                <Ionicons name="share-social-outline" size={22} color={C.verde} />
+              </Pressable>
+            ) : null}
             {editable ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Borrar archivo" hitSlop={12} disabled={ocupado} onPress={() => borrar(a)}>
                 <Ionicons name="trash-outline" size={21} color={C.rojo} />

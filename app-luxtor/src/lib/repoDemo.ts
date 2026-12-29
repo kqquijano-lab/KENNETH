@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CHECKLIST_BASE, SUCURSALES } from './catalogo';
-import type { Archivo, Evento, Firma, FotoGaleria, Garantia, Golpe, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
+import type { Archivo, Evento, Firma, FotoGaleria, GananciaTecnico, Garantia, Golpe, Insumo, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
 import { enDias, enMeses, normalizar } from './util';
 import { semillaVentas, ventasDemo, type BDVentas } from './ventasDemo';
 
@@ -18,12 +18,17 @@ type BD = {
   eventos: DeOrden<Evento>[];
   firmas: DeOrden<Firma>[];
   garantias: DeOrden<Garantia>[];
+  insumos: Insumo[];
+  /** Se copia al terminar cada orden. */
+  comisiones: Record<string, { terminada: string; comision: number }>;
+  comision: number;
   fototeca: FotoGaleria[];
 } & BDVentas;
 
 export const DEMO_CLIENTE = 'cliente@demo';
 export const DEMO_PERSONAL = 'personal@demo';
-const CLAVE = 'luxtor.demo.v4';
+export const DEMO_TECNICO = 'tecnico@demo';
+const CLAVE = 'luxtor.demo.v5';
 let contador = 0;
 const id = () => `${Date.now().toString(36)}${(contador++).toString(36)}`;
 const hace = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -32,9 +37,11 @@ const codigo = () => {
   return Array.from({ length: 8 }, () => l[Math.floor(Math.random() * l.length)]).join('');
 };
 const EN_BLANCO = {
-  kilometraje: null, proximaFecha: null, proximaKm: null, proximaNota: '', calificacion: null, tecnico: '', tecnico2: '', vendedor: '',
+  kilometraje: null, proximaFecha: null, proximaKm: null, proximaNota: '', calificacion: null, calificacionNota: '', calificacionOrigen: null,
+  instaladorId: null, instalador2Id: null, tecnico: '', tecnico2: '', vendedor: '',
   cono: '', combustible: null, observaciones: '', pertenencias: '',
 };
+const enBlanco = () => ({ ...EN_BLANCO, codigoPublico: id() });
 const listaBase = (ordenId: string, estado: ItemChecklist['estado']) =>
   CHECKLIST_BASE.map((c) => ({ ...c, id: id(), ordenId, estado, nota: '' }));
 
@@ -50,6 +57,8 @@ function semilla(): BD {
     perfiles: [
       { id: 'c1', nombre: 'Cliente de ejemplo', email: DEMO_CLIENTE, telefono: '', rol: 'cliente' },
       { id: 't1', nombre: 'Personal de ejemplo', email: DEMO_PERSONAL, telefono: '', rol: 'admin' },
+      { id: 't2', nombre: 'Técnico de ejemplo', email: DEMO_TECNICO, telefono: '', rol: 'tecnico' },
+      { id: 't3', nombre: 'Otro técnico', email: 'tecnico2@demo', telefono: '', rol: 'tecnico' },
     ],
     vehiculos: [
       carro({ id: 'v1', clienteId: 'c1', clienteNombre: 'Cliente de ejemplo', placa: 'P123ABC', marca: 'Toyota', linea: 'Hilux', modelo: 2022, color: 'Gris' }),
@@ -57,10 +66,10 @@ function semilla(): BD {
       carro({ id: 'v3', clienteNombre: 'Cliente frecuente', clienteTelefono: '55550000', placa: 'P789GHI', marca: 'Honda', linea: 'Civic', modelo: 2019, color: 'Negro' }),
     ],
     ordenes: [
-      { id: 'o1', numero: 3, vehiculoId: 'v1', sucursalId: 'amatitlan', titulo: 'Iluminación y barra LED', descripcion: 'Neblineras tricolor, barra LED en el techo y luces bajas LED.', estado: 'en_proceso', entregaEstimada: enDias(2), creado: hace(28), ...EN_BLANCO, kilometraje: 85000 },
-      { id: 'o2', numero: 2, vehiculoId: 'v1', sucursalId: 'escuintla', titulo: 'Polarizado completo', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 90), ...EN_BLANCO },
-      { id: 'o3', numero: 4, vehiculoId: 'v2', sucursalId: 'amatitlan', titulo: 'Pantalla y car audio', descripcion: '', estado: 'recibido', entregaEstimada: enDias(3), creado: hace(2), ...EN_BLANCO },
-      { id: 'o4', numero: 1, vehiculoId: 'v3', sucursalId: 'amatitlan', titulo: 'Silvines', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 200), ...EN_BLANCO, proximaFecha: enMeses(-1), proximaNota: 'Alinear luces' },
+      { id: 'o1', numero: 3, vehiculoId: 'v1', sucursalId: 'amatitlan', titulo: 'Iluminación y barra LED', descripcion: 'Neblineras tricolor, barra LED en el techo y luces bajas LED.', estado: 'en_proceso', entregaEstimada: enDias(2), creado: hace(28), ...enBlanco(), kilometraje: 85000, tecnico: 'Técnico de ejemplo', instaladorId: 't2' },
+      { id: 'o2', numero: 2, vehiculoId: 'v1', sucursalId: 'escuintla', titulo: 'Polarizado completo', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 90), ...enBlanco() },
+      { id: 'o3', numero: 4, vehiculoId: 'v2', sucursalId: 'amatitlan', titulo: 'Pantalla y car audio', descripcion: '', estado: 'recibido', entregaEstimada: enDias(3), creado: hace(2), ...enBlanco() },
+      { id: 'o4', numero: 1, vehiculoId: 'v3', sucursalId: 'amatitlan', titulo: 'Silvines', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 200), ...enBlanco(), proximaFecha: enMeses(-1), proximaNota: 'Alinear luces' },
     ],
     trabajos: [
       { id: 'w1', ordenId: 'o1', nombre: 'Neblineras', hecho: true },
@@ -87,6 +96,9 @@ function semilla(): BD {
     ],
     firmas: [],
     garantias: [],
+    insumos: [],
+    comisiones: {},
+    comision: 40,
     fototeca: [],
     ...semillaVentas(hace),
   };
@@ -115,8 +127,14 @@ export function crearRepoDemo(): Repo {
   const yo = (b: BD) => b.perfiles.find((p) => p.id === b.sesion) ?? null;
   // Copias, para que React note los cambios.
   const copia = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+  /** Un técnico solo ve las órdenes donde está asignado. */
+  const misOrdenes = (b: BD) => {
+    const p = yo(b);
+    return p?.rol === 'tecnico' ? b.ordenes.filter((o) => [o.instaladorId, o.instalador2Id].includes(p.id)) : b.ordenes;
+  };
   const misVehiculos = (b: BD) => {
     const p = yo(b);
+    if (p?.rol === 'tecnico') return b.vehiculos.filter((v) => misOrdenes(b).some((o) => o.vehiculoId === v.id));
     return p?.rol === 'cliente' ? b.vehiculos.filter((v) => v.clienteId === p.id) : b.vehiculos;
   };
 
@@ -183,7 +201,7 @@ export function crearRepoDemo(): Repo {
       const b = await leer();
       const vs = misVehiculos(b);
       return copia(
-        b.ordenes
+        misOrdenes(b)
           .filter((o) => (!vehiculoId || o.vehiculoId === vehiculoId) && vs.some((v) => v.id === o.vehiculoId))
           .map((o) => ({ ...o, vehiculo: buscar(vs, o.vehiculoId) }))
           .sort((a, c) => c.creado.localeCompare(a.creado)),
@@ -191,7 +209,7 @@ export function crearRepoDemo(): Repo {
     },
     async orden(x) {
       const b = await leer();
-      const o = buscar(b.ordenes, x);
+      const o = buscar(misOrdenes(b), x);
       const de = <T extends { ordenId: string }>(l: T[]) => l.filter((y) => y.ordenId === x);
       return copia({
         ...o,
@@ -209,7 +227,7 @@ export function crearRepoDemo(): Repo {
       cambiar((b) => {
         const { trabajos, ...resto } = d;
         const creado = new Date().toISOString();
-        const o = { ...EN_BLANCO, ...resto, id: id(), numero: Math.max(0, ...b.ordenes.map((y) => y.numero)) + 1, estado: 'recibido' as const, creado };
+        const o = { ...enBlanco(), ...resto, id: id(), numero: Math.max(0, ...b.ordenes.map((y) => y.numero)) + 1, estado: 'recibido' as const, creado };
         b.ordenes.push(o);
         b.trabajos.push(...trabajos.map((nombre) => ({ id: id(), ordenId: o.id, nombre, hecho: false })));
         b.checklist.push(...listaBase(o.id, 'pendiente'));
@@ -221,6 +239,7 @@ export function crearRepoDemo(): Repo {
         const o = buscar(b.ordenes, x);
         if (o.estado === estado) return;
         o.estado = estado;
+        if (['listo', 'entregado'].includes(estado)) b.comisiones[x] ??= { terminada: new Date().toISOString(), comision: b.comision };
         b.eventos.push({ id: id(), ordenId: x, estado, creado: new Date().toISOString() });
       }),
     marcarTrabajo: (x, hecho) => cambiar((b) => void (buscar(b.trabajos, x).hecho = hecho)),
@@ -241,11 +260,53 @@ export function crearRepoDemo(): Repo {
         if ('cono' in d) firmado(b, x, 'checklist');
         Object.assign(buscar(b.ordenes, x), d);
       }),
-    calificar: (x, c) =>
+    verCalificacion: async (c) => {
+      const b = await leer();
+      const o = b.ordenes.find((y) => y.codigoPublico === c);
+      if (!o) return null;
+      const v = buscar(b.vehiculos, o.vehiculoId);
+      return { titulo: o.titulo, carro: `${v.marca} ${v.linea}`, tecnico: o.tecnico, lista: ['listo', 'entregado'].includes(o.estado), calificada: o.calificacionOrigen === 'cliente' };
+    },
+    calificarConCodigo: (x, calificacion, calificacionNota) =>
+      cambiar((b) => {
+        const o = b.ordenes.find((y) => y.codigoPublico === x);
+        if (!o || o.calificacionOrigen === 'cliente') throw new Error('Este trabajo ya se calificó o todavía no está listo.');
+        Object.assign(o, { calificacion, calificacionNota, calificacionOrigen: 'cliente' });
+      }),
+    insumos: async (f) =>
+      copia((await leer()).insumos.filter((i) => (!f.ordenId || i.ordenId === f.ordenId) && (!f.desde || i.creado >= f.desde) && (!f.hasta || i.creado < f.hasta))),
+    anotarInsumo: (ordenId, d) => cambiar((b) => void b.insumos.push({ ...d, id: id(), ordenId, creado: new Date().toISOString() })),
+    quitarInsumo: (x) => cambiar((b) => void (b.insumos = b.insumos.filter((i) => i.id !== x))),
+    async gananciasTecnicos(desde, hasta) {
+      const b = await leer();
+      const p = yo(b)!;
+      const filas = b.ordenes.flatMap((o): GananciaTecnico[] => {
+        const c = b.comisiones[o.id];
+        const quienes = [o.instaladorId, o.instalador2Id].filter((x) => x !== null);
+        if (!c || !['listo', 'entregado'].includes(o.estado)) return [];
+        const v = buscar(b.vehiculos, o.vehiculoId);
+        const ventas = b.ventas.filter((y) => y.ordenId === o.id && !y.anulada);
+        return (ventas.length ? ventas : [null]).flatMap((venta) => quienes.map((t) => {
+          const instalacion = (venta?.items ?? []).filter((i) => !i.productoId || buscar(b.productos, i.productoId).esServicio).reduce((n, i) => n + i.cantidad * i.precio, 0);
+          return {
+            tecnicoId: t, tecnico: buscar(b.perfiles, t).nombre, ordenId: o.id, numero: o.numero, titulo: o.titulo, carro: `${v.marca} ${v.linea} · ${v.placa}`,
+            fecha: venta && venta.creado > c.terminada ? venta.creado : c.terminada, cobrada: !!venta, instalacion, comision: c.comision, tecnicos: quienes.length,
+            ganado: Math.round((instalacion * c.comision) / quienes.length) / 100,
+            calificacion: o.calificacion, calificacionNota: o.calificacionNota, calificacionOrigen: o.calificacionOrigen,
+          };
+        }));
+      });
+      return filas.filter((g) => g.fecha >= desde && g.fecha < hasta && (p.rol === 'admin' || g.tecnicoId === p.id)).sort((a, c) => c.fecha.localeCompare(a.fecha));
+    },
+    comision: async () => (await leer()).comision,
+    cambiarComision: (n) => cambiar((b) => void (b.comision = n)),
+    calificar: (x, c, nota) =>
       cambiar((b) => {
         const o = buscar(b.ordenes, x);
         if (!['listo', 'entregado'].includes(o.estado)) throw new Error('Se califica cuando el carro está listo.');
-        o.calificacion = c;
+        const p = yo(b)!;
+        if ([o.instaladorId, o.instalador2Id].includes(p.id)) throw new Error('Quien hizo el trabajo no puede anotar su propia calificación.');
+        Object.assign(o, { calificacion: c, calificacionNota: nota, calificacionOrigen: p.rol === 'cliente' ? 'cliente' : 'taller' });
       }),
     guardarGarantia: (ordenId, d, x) =>
       cambiar((b) => {

@@ -1,4 +1,4 @@
-export type Rol = 'cliente' | 'tecnico' | 'admin';
+export type Rol = 'cliente' | 'tecnico' | 'vendedor' | 'admin';
 export type Estado = 'recibido' | 'diagnostico' | 'en_proceso' | 'control' | 'listo' | 'entregado';
 export type Modulo = 'recepcion' | 'avance' | 'documento' | 'resultado';
 export type EstadoItem = 'pendiente' | 'ok' | 'detalle' | 'na';
@@ -41,16 +41,30 @@ export type Orden = {
   proximaKm: number | null;
   proximaNota: string;
   calificacion: Calificacion | null;
+  calificacionNota: string;
+  /** Quién la puso: el cliente, o el taller por él. */
+  calificacionOrigen: 'cliente' | 'taller' | null;
+  /** Para el enlace con el que el cliente califica sin cuenta. */
+  codigoPublico: string;
   vehiculo: Vehiculo;
 } & Responsables & Recepcion;
-/** Nombres: no todo el que trabaja un carro tiene cuenta. */
-export type Responsables = { tecnico: string; tecnico2: string; vendedor: string };
+/** Los nombres salen en los documentos. El id es la cuenta del técnico: sin ella no ve la orden ni su ganancia. */
+export type Responsables = { tecnico: string; tecnico2: string; vendedor: string; instaladorId: string | null; instalador2Id: string | null };
 export type Recepcion = {
   cono: string;
   /** Cuartos de tanque: 0 vacío, 4 lleno. */
   combustible: number | null;
   observaciones: string;
   pertenencias: string;
+};
+export type TrabajoPorCalificar = { titulo: string; carro: string; tecnico: string; lista: boolean; calificada: boolean };
+/** `costo` es lo que vale cada unidad. */
+export type Insumo = { id: string; ordenId: string; tecnicoId: string | null; nombre: string; cantidad: number; costo: number; creado: string };
+/** Un renglón por técnico y cobro de una orden terminada. */
+export type GananciaTecnico = {
+  tecnicoId: string; tecnico: string; ordenId: string; numero: number; titulo: string; carro: string; fecha: string; cobrada: boolean;
+  instalacion: number; comision: number; tecnicos: number; ganado: number;
+  calificacion: Calificacion | null; calificacionNota: string; calificacionOrigen: 'cliente' | 'taller' | null;
 };
 export type Calificacion = 'muy_buena' | 'buena' | 'regular' | 'mala';
 export type Revision = Pick<Orden, 'proximaFecha' | 'proximaKm' | 'proximaNota'>;
@@ -142,7 +156,20 @@ export interface Repo extends RepoVentas {
   /** Pone "buen estado" en todo lo que falta revisar. */
   completarChecklist(ordenId: string): Promise<void>;
   guardarOrden(id: string, d: Partial<Responsables & Recepcion & Pick<Orden, 'kilometraje'>>): Promise<void>;
-  calificar(ordenId: string, c: Calificacion): Promise<void>;
+  calificar(ordenId: string, c: Calificacion, nota: string): Promise<void>;
+  /** Desde el enlace, sin cuenta. Null si el código no existe. */
+  verCalificacion(codigo: string): Promise<TrabajoPorCalificar | null>;
+  calificarConCodigo(codigo: string, c: Calificacion, nota: string): Promise<void>;
+
+  insumos(f: { ordenId?: string; desde?: string; hasta?: string }): Promise<Insumo[]>;
+  anotarInsumo(ordenId: string, d: Pick<Insumo, 'tecnicoId' | 'nombre' | 'cantidad' | 'costo'>): Promise<void>;
+  quitarInsumo(id: string): Promise<void>;
+  /** Un técnico recibe solo lo suyo; un administrador, lo de todos. */
+  gananciasTecnicos(desde: string, hasta: string): Promise<GananciaTecnico[]>;
+  /** Porcentaje de la instalación que le toca al técnico. */
+  comision(): Promise<number>;
+  cambiarComision(porcentaje: number): Promise<void>;
+
   /** Con `id` corrige la garantía; sin él, la crea. */
   guardarGarantia(ordenId: string, d: DatosGarantia, id?: string): Promise<void>;
   firmar(ordenId: string, f: NuevaFirma): Promise<void>;

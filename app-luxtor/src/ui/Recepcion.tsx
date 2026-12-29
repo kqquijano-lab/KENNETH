@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { CALIFICACIONES, COMBUSTIBLE } from '../lib/formularios';
 import { repo } from '../lib/repo';
-import type { OrdenDetalle, Responsables } from '../lib/tipos';
-import { entero, km, useCarga, type Guardar } from '../lib/util';
+import { esOficina, useSesion } from '../lib/sesion';
+import type { Calificacion, OrdenDetalle, Responsables } from '../lib/tipos';
+import { avisar, entero, km, useCarga, type Guardar } from '../lib/util';
 import { Boton, Campo, Chip, Chips, T, Tarjeta } from './base';
+import { C } from './tema';
 
 /** Cómo entró el carro. `onSucio` avisa si hay cambios sin guardar. */
 export function Recepcion({ orden: o, editable, guardar, onSucio }: { orden: OrdenDetalle; editable: boolean; guardar: Guardar; onSucio: (s: boolean) => void }) {
@@ -39,38 +42,77 @@ export function Recepcion({ orden: o, editable, guardar, onSucio }: { orden: Ord
   );
 }
 
-const PUESTOS: { id: keyof Responsables; nombre: string }[] = [
-  { id: 'tecnico', nombre: 'Técnico asignado 1' },
-  { id: 'tecnico2', nombre: 'Técnico asignado 2' },
-  { id: 'vendedor', nombre: 'Vendedor asignado' },
-];
-
+/** Un técnico elegido de la lista ve la orden y su ganancia en su cuenta; un nombre escrito a mano solo sale en el papel. */
 export function QuienTrabaja({ orden: o, guardar }: { orden: OrdenDetalle; guardar: Guardar }) {
-  const { datos: equipo } = useCarga(() => repo.equipo());
-  const [d, setD] = useState<Responsables>({ tecnico: o.tecnico, tecnico2: o.tecnico2, vendedor: o.vendedor });
-  const cambio = PUESTOS.some((p) => d[p.id].trim() !== o[p.id]);
-  const nombres = [...new Set(equipo?.map((e) => e.nombre).filter(Boolean))];
+  const { datos: equipo, error } = useCarga(() => repo.equipo());
+  const inicial: Responsables = { tecnico: o.tecnico, tecnico2: o.tecnico2, vendedor: o.vendedor, instaladorId: o.instaladorId, instalador2Id: o.instalador2Id };
+  const [d, setD] = useState(inicial);
+  const cambio = (Object.keys(inicial) as (keyof Responsables)[]).some((k) => (d[k] ?? '').trim() !== (inicial[k] ?? ''));
+  const tecnico = (etiqueta: string, nombre: 'tecnico' | 'tecnico2', cuenta: 'instaladorId' | 'instalador2Id') => (
+    <View style={{ gap: 8 }}>
+      <Campo etiqueta={etiqueta} value={d[nombre]} onChangeText={(x) => setD((y) => ({ ...y, [nombre]: x, [cuenta]: null }))} />
+      <Chips>
+        {equipo?.filter((e) => e.rol === 'tecnico' || e.id === d[cuenta]).map((e) => (
+          <Chip key={e.id} titulo={e.nombre || e.email} activo={d[cuenta] === e.id}
+            onPress={() => setD((y) => (y[cuenta] === e.id ? { ...y, [nombre]: '', [cuenta]: null } : { ...y, [nombre]: e.nombre || e.email, [cuenta]: e.id }))} />
+        ))}
+      </Chips>
+      {d[nombre].trim() && !d[cuenta] ? <T v="suave" style={{ color: C.ambar }}>Elige su nombre de la lista para que vea esta orden y su ganancia.</T> : null}
+    </View>
+  );
+  const enviar = () => {
+    if (d.instaladorId && d.instaladorId === d.instalador2Id) return avisar('Revisa los técnicos', 'El técnico 1 y el técnico 2 deben ser personas distintas.');
+    guardar(() => repo.guardarOrden(o.id, { ...d, tecnico: d.tecnico.trim(), tecnico2: d.tecnico2.trim(), vendedor: d.vendedor.trim() }));
+  };
   return (
     <Tarjeta>
       <T v="seccion">Quién trabaja este carro</T>
-      {PUESTOS.map((p) => (
-        <Tarjeta key={p.id} style={{ padding: 0, borderWidth: 0 }}>
-          <Campo etiqueta={p.nombre} value={d[p.id]} onChangeText={(x) => setD((y) => ({ ...y, [p.id]: x }))} />
-          <Chips>{nombres.map((n) => <Chip key={n} titulo={n} activo={d[p.id] === n} onPress={() => setD((y) => ({ ...y, [p.id]: y[p.id] === n ? '' : n }))} />)}</Chips>
-        </Tarjeta>
-      ))}
-      {cambio ? <Boton titulo="Guardar responsables" onPress={() => guardar(() => repo.guardarOrden(o.id, { tecnico: d.tecnico.trim(), tecnico2: d.tecnico2.trim(), vendedor: d.vendedor.trim() }))} /> : null}
+      {error ? <T>{error}</T> : null}
+      {equipo && !equipo.some((e) => e.rol === 'tecnico') ? <T v="suave">Todavía no hay técnicos con cuenta. Se agregan en Cuenta, Administrar equipo.</T> : null}
+      {tecnico('Técnico asignado 1', 'tecnico', 'instaladorId')}
+      {tecnico('Técnico asignado 2', 'tecnico2', 'instalador2Id')}
+      <Campo etiqueta="Vendedor asignado" value={d.vendedor} onChangeText={(vendedor) => setD((y) => ({ ...y, vendedor }))} />
+      <Chips>
+        {equipo?.filter((e) => e.rol !== 'tecnico' && e.nombre).map((e) => <Chip key={e.id} titulo={e.nombre} activo={d.vendedor === e.nombre} onPress={() => setD((y) => ({ ...y, vendedor: y.vendedor === e.nombre ? '' : e.nombre }))} />)}
+      </Chips>
+      {cambio ? <Boton titulo="Guardar responsables" onPress={enviar} /> : null}
     </Tarjeta>
+  );
+}
+
+export const nombreCalificacion = (c: Calificacion) => CALIFICACIONES.find((x) => x.id === c)!.nombre;
+
+/** Elegir una calificación y escribir un comentario. */
+export function FormularioCalificacion({ inicial, nota: notaInicial, onEnviar, ocupado }: {
+  inicial: Calificacion | null; nota: string; onEnviar: (c: Calificacion, nota: string) => void; ocupado?: boolean;
+}) {
+  const [c, setC] = useState(inicial);
+  const [nota, setNota] = useState(notaInicial);
+  return (
+    <>
+      <Chips>{CALIFICACIONES.map((x) => <Chip key={x.id} titulo={x.nombre} activo={c === x.id} onPress={() => setC(x.id)} />)}</Chips>
+      <Campo etiqueta="Observaciones" placeholder="Opcional" value={nota} onChangeText={setNota} multiline maxLength={500} />
+      <Boton titulo="Guardar calificación" ocupado={ocupado} desactivado={!c || (c === inicial && nota.trim() === notaInicial)} onPress={() => onEnviar(c!, nota.trim())} />
+    </>
   );
 }
 
 /** Aparece cuando el carro está listo, para el cliente o en el mostrador. */
 export function Calificar({ orden: o, guardar }: { orden: OrdenDetalle; guardar: Guardar }) {
+  const { perfil } = useSesion();
   if (!['listo', 'entregado'].includes(o.estado)) return null;
+  const puede = perfil?.rol === 'cliente' || (esOficina(perfil) && o.calificacionOrigen !== 'cliente' && ![o.instaladorId, o.instalador2Id].includes(perfil!.id));
+  if (!puede && !o.calificacion) return null;
   return (
     <Tarjeta>
       <T v="seccion">Calificación del cliente</T>
-      <Chips>{CALIFICACIONES.map((c) => <Chip key={c.id} titulo={c.nombre} activo={o.calificacion === c.id} onPress={() => guardar(() => repo.calificar(o.id, c.id))} />)}</Chips>
+      {puede ? <FormularioCalificacion key={o.calificacion} inicial={o.calificacion} nota={o.calificacionNota} onEnviar={(c, nota) => guardar(() => repo.calificar(o.id, c, nota))} /> : (
+        <>
+          <T v="fuerte">{nombreCalificacion(o.calificacion!)}</T>
+          {o.calificacionNota ? <T>{o.calificacionNota}</T> : null}
+          <T v="suave">{o.calificacionOrigen === 'cliente' ? 'La puso el cliente.' : 'La anotó el taller.'}</T>
+        </>
+      )}
     </Tarjeta>
   );
 }
