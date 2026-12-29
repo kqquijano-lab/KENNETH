@@ -91,7 +91,7 @@ export type FotoGaleria = { id: string; titulo: string; vehiculo: string; catego
 export type ArchivoLocal = { uri: string; nombre: string; mime: string; tipo: TipoArchivo; peso?: number };
 
 /** Todo lo que la app necesita de sus datos. Hay dos versiones: demo (en el teléfono) y Supabase. */
-export interface Repo {
+export interface Repo extends RepoVentas {
   sesion(): Promise<Perfil | null>;
   entrar(email: string, clave: string): Promise<Perfil>;
   /** Devuelve null si falta confirmar el correo. */
@@ -127,4 +127,70 @@ export interface Repo {
 
   equipo(): Promise<Perfil[]>;
   cambiarRol(email: string, rol: Rol): Promise<void>;
+}
+
+// ───────────── Ventas e inventario (solo personal) ─────────────
+export type Metodo = 'efectivo' | 'tarjeta' | 'cuotas' | 'transferencia' | 'cheque';
+export type Condicion = 'contado' | 'credito';
+
+export type Producto = {
+  id: string;
+  codigo: string;
+  nombre: string;
+  categoria: string;
+  precio: number;
+  /** null si no se ha puesto o si quien mira no es administrador. */
+  costo: number | null;
+  foto: string | null;
+  activo: boolean;
+  /** Piezas por sucursal. */
+  existencias: Record<string, number>;
+};
+export type DatosProducto = Pick<Producto, 'codigo' | 'nombre' | 'categoria' | 'precio' | 'activo'>;
+export type ProductoTienda = { tiendaId: number; nombre: string; categoria: string; precio: number; foto: string | null };
+export type Movimiento = { id: string; sucursalId: string; cantidad: number; motivo: 'entrada' | 'salida' | 'venta' | 'anulacion'; nota: string; creado: string };
+
+export type ItemVenta = { productoId: string | null; nombre: string; cantidad: number; precio: number; costo?: number | null };
+export type Pago = { metodo: Metodo; monto: number; referencia: string; creado: string };
+export type Venta = {
+  id: string;
+  numero: number;
+  sucursalId: string;
+  ordenId: string | null;
+  vendedor: string;
+  clienteNombre: string;
+  clienteNit: string;
+  clienteTelefono: string;
+  condicion: Condicion;
+  descuento: number;
+  total: number;
+  factura: string;
+  nota: string;
+  anulada: string | null;
+  creado: string;
+  items: ItemVenta[];
+  pagos: Pago[];
+};
+export type NuevaVenta = Pick<
+  Venta,
+  'id' | 'sucursalId' | 'ordenId' | 'clienteNombre' | 'clienteNit' | 'clienteTelefono' | 'condicion' | 'descuento' | 'nota' | 'items'
+> & { pagos: Omit<Pago, 'creado'>[] };
+/** Un pago recibido, con la venta a la que pertenece. */
+export type Cobro = Pago & { ventaId: string; sucursalId: string };
+
+export interface RepoVentas {
+  productos(): Promise<Producto[]>;
+  /** `costo` indefinido no lo cambia; null lo borra. Devuelve el id. */
+  guardarProducto(d: DatosProducto, costo?: number | null, id?: string): Promise<string>;
+  importarProductos(l: ProductoTienda[]): Promise<void>;
+  ajustarExistencia(productoId: string, sucursalId: string, cantidad: number, nota: string): Promise<void>;
+  movimientos(productoId: string): Promise<Movimiento[]>;
+  /** Fechas ISO: desde incluida, hasta excluida. */
+  ventas(f: { desde?: string; hasta?: string; ordenId?: string; conSaldo?: boolean }): Promise<Venta[]>;
+  cobros(desde: string, hasta: string): Promise<Cobro[]>;
+  venta(id: string): Promise<Venta>;
+  registrarVenta(v: NuevaVenta): Promise<string>;
+  abonarVenta(id: string, p: Omit<Pago, 'creado'>): Promise<void>;
+  anotarFactura(id: string, factura: string): Promise<void>;
+  anularVenta(id: string): Promise<void>;
 }

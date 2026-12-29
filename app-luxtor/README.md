@@ -67,10 +67,15 @@ npm run typecheck
 npm run test:permisos   # necesita PostgreSQL local
 ```
 
+## Ventas e inventario
+
+Solo para el personal: vender (contado o crédito; efectivo, tarjeta, cuotas, transferencia, cheque o combinados), abonos, corte por periodo, productos y existencias por sucursal. Los costos, la ganancia y anular ventas son solo de administradores. Las ventas son en quetzales; El Salvador no está incluido. "Copiar de luxtor.gt" trae el catálogo de la tienda sin costos ni existencias.
+
 ## Pendiente
 
 - Recuperar contraseña y notificaciones push (hoy el aviso al cliente sale por WhatsApp).
-- **Fase 2:** insumos por orden, descuento de inventario con la tienda Luxtor y facturación.
+- Copiar productos, costos y existencias de SES4. La factura FEL se sigue haciendo allá; en la venta se anota su número.
+- La venta no se sincroniza con el inventario de la tienda en línea.
 
 ## Versión web
 

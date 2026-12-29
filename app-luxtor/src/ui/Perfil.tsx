@@ -48,6 +48,7 @@ export function PantallaPerfil() {
         />
       </Tarjeta>
       {perfil.rol === 'admin' ? <Boton titulo="Administrar equipo" tipo="linea" icono="people-outline" onPress={() => router.push('/equipo')} /> : null}
+      {perfil.rol !== 'cliente' ? <Boton titulo="Fototeca" tipo="linea" icono="images-outline" onPress={() => router.push('/personal/fototeca')} /> : null}
       {perfil.rol === 'cliente' ? <Boton titulo="Escribir a Luxtor" tipo="linea" icono="logo-whatsapp" onPress={() => whatsapp(WHATSAPP)} /> : null}
       <Boton titulo="Política de privacidad" tipo="linea" icono="shield-checkmark-outline" onPress={() => abrir(PRIVACIDAD)} />
       <Boton titulo="Cerrar sesión" tipo="linea" icono="log-out-outline" onPress={salir} />

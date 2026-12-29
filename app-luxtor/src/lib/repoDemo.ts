@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CHECKLIST_BASE, SUCURSALES } from './catalogo';
 import type { Archivo, Evento, FotoGaleria, Golpe, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
 import { enDias, enMeses, normalizar } from './util';
+import { semillaVentas, ventasDemo, type BDVentas } from './ventasDemo';
 
 // Datos de ejemplo guardados solo en este teléfono. Se usan mientras no haya servidor conectado.
 type DeOrden<T> = T & { ordenId: string };
@@ -16,11 +17,11 @@ type BD = {
   archivos: DeOrden<Archivo>[];
   eventos: DeOrden<Evento>[];
   fototeca: FotoGaleria[];
-};
+} & BDVentas;
 
 export const DEMO_CLIENTE = 'cliente@demo';
 export const DEMO_PERSONAL = 'personal@demo';
-const CLAVE = 'luxtor.demo.v2';
+const CLAVE = 'luxtor.demo.v3';
 let contador = 0;
 const id = () => `${Date.now().toString(36)}${(contador++).toString(36)}`;
 const hace = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -80,6 +81,7 @@ function semilla(): BD {
       { id: 'e6', ordenId: 'o3', estado: 'recibido', creado: hace(2) },
     ],
     fototeca: [],
+    ...semillaVentas(hace),
   };
 }
 
@@ -107,6 +109,7 @@ export function crearRepoDemo(): Repo {
   };
 
   return {
+    ...ventasDemo({ leer, cambiar, copia, buscar, id, quien: (b) => yo(b as BD) }),
     sesion: async () => copia(yo(await leer())),
     entrar: (email) =>
       cambiar((b) => {

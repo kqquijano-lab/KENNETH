@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Icono } from './base';
 import { C, F } from './tema';
 
-export function Pestanas({ pestanas }: { pestanas: { ruta: string; titulo: string; icono: Icono }[] }) {
+export function Pestanas({ pestanas }: { pestanas: { ruta: string; titulo: string; icono: Icono; /** En el teléfono no cabe: se abre desde Cuenta. */ soloAncha?: boolean }[] }) {
   const { bottom } = useSafeAreaInsets();
   // En computadora y tablet el menú va a la izquierda.
   const lateral = useWindowDimensions().width >= 900;
@@ -30,7 +30,7 @@ export function Pestanas({ pestanas }: { pestanas: { ruta: string; titulo: strin
         <Tabs.Screen
           key={p.ruta}
           name={p.ruta}
-          options={{ title: p.titulo, tabBarIcon: ({ color }) => <Ionicons name={p.icono} size={22} color={color as string} /> }}
+          options={{ title: p.titulo, tabBarItemStyle: p.soloAncha && !lateral ? { display: 'none' } : undefined, tabBarIcon: ({ color }) => <Ionicons name={p.icono} size={22} color={color as string} /> }}
         />
       ))}
     </Tabs>

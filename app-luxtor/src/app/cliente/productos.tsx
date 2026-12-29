@@ -2,6 +2,8 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { TIENDA } from '../../lib/catalogo';
+import { quetzales } from '../../lib/dinero';
+import { miniatura } from '../../lib/tienda';
 import { abrir, useCarga } from '../../lib/util';
 import { Boton, Cargando, Chip, Pantalla, T, Tarjeta } from '../../ui/base';
 import { C } from '../../ui/tema';
@@ -24,13 +26,10 @@ async function pedir(coleccion: string): Promise<Producto[]> {
   return (await r.json()).products;
 }
 
-// La tienda entrega las fotos en tamaño original; se pide una versión liviana.
-const miniatura = (src?: string) => (src ? `${src}${src.includes('?') ? '&' : '?'}width=400` : undefined);
 const precio = (p: Producto) => {
   const n = Math.min(...p.variants.map((v) => Number(v.price)));
-  const [q, c] = n.toFixed(2).split('.');
   const varia = p.variants.some((v) => Number(v.price) !== n);
-  return `${varia ? 'Desde ' : ''}Q${q.replace(/\B(?=(\d{3})+$)/g, ',')}.${c}`;
+  return `${varia ? 'Desde ' : ''}${quetzales(n)}`;
 };
 
 export default function Productos() {

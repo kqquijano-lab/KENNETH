@@ -1,0 +1,186 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { centavos, METODOS, monto, nuevoId, quetzales, vendeEnQuetzales } from '../lib/dinero';
+import { repo } from '../lib/repo';
+import type { Condicion, Metodo, Producto } from '../lib/tipos';
+import { avisar, normalizar, useAccion, useCarga } from '../lib/util';
+import { Boton, Campo, Cargando, Chip, Chips, Pantalla, T, Tarjeta } from '../ui/base';
+import { C } from '../ui/tema';
+
+type Linea = { clave: string; productoId: string | null; nombre: string; cantidad: number; precio: string };
+type PagoEscrito = { metodo: Metodo; monto: string; referencia: string };
+
+/** Vender. Con ?orden= cobra una orden de trabajo y trae sus datos. */
+export default function NuevaVenta() {
+  const { orden } = useLocalSearchParams<{ orden?: string }>();
+  const { datos, error, recargar } = useCarga(async () => {
+    const [productos, sucursales, o] = await Promise.all([repo.productos(), repo.sucursales(), orden ? repo.orden(orden) : null]);
+    return { productos: productos.filter((p) => p.activo), sucursales: sucursales.filter(vendeEnQuetzales), o };
+  }, orden);
+  // Un solo id por pantalla: si falla el internet y se reintenta, no se cobra dos veces.
+  const id = useRef(nuevoId()).current;
+  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [q, setQ] = useState('');
+  const [sucursal, setSucursal] = useState('');
+  const [cliente, setCliente] = useState({ nombre: '', nit: '', telefono: '' });
+  const [descuento, setDescuento] = useState('');
+  const [condicion, setCondicion] = useState<Condicion>('contado');
+  const [pagos, setPagos] = useState<PagoEscrito[]>([{ metodo: 'efectivo', monto: '', referencia: '' }]);
+  const [recibido, setRecibido] = useState('');
+  const { ocupado, correr } = useAccion();
+
+  const cargada = useRef(false);
+  useEffect(() => {
+    if (!datos || cargada.current) return;
+    cargada.current = true;
+    const { o, sucursales } = datos;
+    if (!o) return;
+    if (sucursales.some((s) => s.id === o.sucursalId)) setSucursal(o.sucursalId!);
+    setCliente({ nombre: o.vehiculo.clienteNombre, nit: '', telefono: o.vehiculo.clienteTelefono });
+    setLineas(o.trabajos.map((t) => ({ clave: nuevoId(), productoId: null, nombre: t.nombre, cantidad: 1, precio: '' })));
+  }, [datos]);
+
+  const encontrados = q.trim() ? datos?.productos.filter((p) => normalizar(`${p.codigo} ${p.nombre}`).includes(normalizar(q))).slice(0, 8) : [];
+  const agregar = (p: Producto) => {
+    setLineas((l) => l.some((x) => x.productoId === p.id)
+      ? l.map((x) => (x.productoId === p.id ? { ...x, cantidad: x.cantidad + 1 } : x))
+      : [...l, { clave: nuevoId(), productoId: p.id, nombre: p.nombre, cantidad: 1, precio: p.precio.toFixed(2) }]);
+    setQ('');
+  };
+  const editar = (clave: string, d: Partial<Linea>) => setLineas((l) => l.map((x) => (x.clave === clave ? { ...x, ...d } : x)));
+
+  // Todo en centavos.
+  const subtotal = lineas.reduce((s, l) => s + l.cantidad * centavos(monto(l.precio) ?? 0), 0);
+  const total = subtotal - centavos(monto(descuento) ?? 0);
+  // Con un solo pago al contado, el monto es el total: no hay que escribirlo.
+  const unico = condicion === 'contado' && pagos.length === 1;
+  const pagadoC = unico ? total : pagos.reduce((s, p) => s + centavos(monto(p.monto) ?? 0), 0);
+  const resta = total - pagadoC;
+  const cambio = unico && pagos[0].metodo === 'efectivo' && monto(recibido) !== null ? centavos(monto(recibido)!) - total : null;
+
+  const ponPago = (i: number, d: Partial<PagoEscrito>) => setPagos((l) => l.map((p, j) => (j === i ? { ...p, ...d } : p)));
+  const dividir = () => setPagos((l) => [
+    ...(l.length === 1 && !l[0].monto ? [{ ...l[0], monto: '' }] : l),
+    { metodo: l[0].metodo === 'efectivo' ? 'tarjeta' : 'efectivo', monto: '', referencia: '' },
+  ]);
+
+  const vender = () => {
+    if (!lineas.length) return avisar('La venta está vacía', 'Agrega al menos un producto o servicio.');
+    const mala = lineas.find((l) => !l.nombre.trim() || monto(l.precio) === null);
+    if (mala) return avisar('Falta un precio', mala.nombre.trim() ? `Escribe el precio de “${mala.nombre.trim()}”.` : 'Escribe el nombre del servicio.');
+    if (!sucursal) return avisar('Falta la sucursal', 'Elige dónde se hace la venta.');
+    if (descuento.trim() && monto(descuento) === null) return avisar('Revisa el descuento', 'Escribe solo el número.');
+    if (total < 0) return avisar('Revisa el descuento', 'Es mayor que la venta.');
+    if (!unico && pagos.some((p) => p.monto.trim() && monto(p.monto) === null)) return avisar('Revisa los pagos', 'Escribe solo números.');
+    if (resta < 0) return avisar('Revisa los pagos', `Suman ${quetzales(-resta / 100)} de más.`);
+    if (condicion === 'contado' && resta > 0) return avisar('Falta por cobrar', `Faltan ${quetzales(resta / 100)}. Si pagará después, elige “Crédito”.`);
+    if (condicion === 'credito' && !cliente.nombre.trim()) return avisar('Falta el cliente', 'Para vender al crédito escribe quién debe.');
+    if (cambio !== null && cambio < 0) return avisar('Falta efectivo', `Faltan ${quetzales(-cambio / 100)}.`);
+    correr(async () => {
+      await repo.registrarVenta({
+        id, sucursalId: sucursal, ordenId: orden ?? null, condicion, nota: '', descuento: monto(descuento) ?? 0,
+        clienteNombre: cliente.nombre.trim(), clienteNit: cliente.nit.trim().toUpperCase() || 'CF', clienteTelefono: cliente.telefono.trim(),
+        items: lineas.map((l) => ({ productoId: l.productoId, nombre: l.nombre.trim(), cantidad: l.cantidad, precio: monto(l.precio)! })),
+        pagos: pagos
+          .map((p) => ({ metodo: p.metodo, monto: unico ? total / 100 : (monto(p.monto) ?? 0), referencia: p.referencia.trim() }))
+          .filter((p) => p.monto > 0),
+      });
+      router.replace(`/venta/${id}`);
+    });
+  };
+
+  return (
+    <Pantalla error={error} onRecargar={recargar}>
+      {!datos && !error ? <Cargando /> : null}
+      {datos ? (
+        <>
+          <Campo etiqueta="Buscar producto" placeholder="Nombre o código" value={q} onChangeText={setQ} autoCorrect={false} />
+          {encontrados?.map((p) => {
+            const hay = sucursal ? p.existencias[sucursal] : undefined;
+            return (
+              <Tarjeta key={p.id} etiqueta={`Agregar ${p.nombre}`} style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }} onPress={() => agregar(p)}>
+                <Ionicons name="add-circle" size={26} color={C.acentoClaro} />
+                <View style={{ flex: 1 }}>
+                  <T>{p.nombre}</T>
+                  {hay !== undefined ? <T v="suave">Hay {hay} en esta sucursal</T> : null}
+                </View>
+                <T v="fuerte">{quetzales(p.precio)}</T>
+              </Tarjeta>
+            );
+          })}
+          {q.trim() && !encontrados?.length ? <T v="suave">Ningún producto coincide.</T> : null}
+
+          <T v="seccion">Lo que lleva</T>
+          {lineas.map((l) => {
+            const hay = l.productoId && sucursal ? datos.productos.find((p) => p.id === l.productoId)?.existencias[sucursal] : undefined;
+            return (
+              <Tarjeta key={l.clave}>
+                {l.productoId ? <T v="fuerte">{l.nombre}</T> : <Campo etiqueta="Servicio" placeholder="Instalación" value={l.nombre} onChangeText={(nombre) => editar(l.clave, { nombre })} />}
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+                  <View style={{ flex: 1 }}><Campo etiqueta="Precio (Q)" value={l.precio} onChangeText={(precio) => editar(l.clave, { precio })} keyboardType="decimal-pad" /></View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Redondo icono={l.cantidad > 1 ? 'remove' : 'trash-outline'} etiqueta={l.cantidad > 1 ? `Quitar uno de ${l.nombre}` : `Quitar ${l.nombre}`}
+                      onPress={() => (l.cantidad > 1 ? editar(l.clave, { cantidad: l.cantidad - 1 }) : setLineas((x) => x.filter((y) => y !== l)))} />
+                    <T v="fuerte" style={{ minWidth: 34, textAlign: 'center' }}>{l.cantidad}</T>
+                    <Redondo icono="add" etiqueta={`Agregar otro ${l.nombre}`} onPress={() => editar(l.clave, { cantidad: l.cantidad + 1 })} />
+                  </View>
+                </View>
+                {hay !== undefined && hay < l.cantidad ? <T v="suave" style={{ color: C.ambar }}>El sistema solo tiene {hay} en esta sucursal. Puedes vender, y revisa el conteo después.</T> : null}
+              </Tarjeta>
+            );
+          })}
+          <Boton titulo="Agregar servicio o mano de obra" tipo="linea" icono="construct-outline"
+            onPress={() => setLineas((l) => [...l, { clave: nuevoId(), productoId: null, nombre: '', cantidad: 1, precio: '' }])} />
+
+          <T v="seccion">Sucursal</T>
+          <Chips>{datos.sucursales.map((s) => <Chip key={s.id} titulo={s.nombre} activo={sucursal === s.id} onPress={() => setSucursal(s.id)} />)}</Chips>
+
+          <Tarjeta>
+            <T v="seccion">Cliente</T>
+            <Campo etiqueta="Nombre" placeholder="Consumidor final" value={cliente.nombre} onChangeText={(nombre) => setCliente((c) => ({ ...c, nombre }))} />
+            <Campo etiqueta="NIT" placeholder="CF" value={cliente.nit} onChangeText={(nit) => setCliente((c) => ({ ...c, nit }))} autoCapitalize="characters" autoCorrect={false} />
+            <Campo etiqueta="Teléfono" value={cliente.telefono} onChangeText={(telefono) => setCliente((c) => ({ ...c, telefono }))} keyboardType="phone-pad" />
+          </Tarjeta>
+
+          <Tarjeta>
+            <T v="seccion">Cobro</T>
+            <Campo etiqueta="Descuento (Q)" placeholder="0" value={descuento} onChangeText={setDescuento} keyboardType="decimal-pad" />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <T v="seccion">Total</T>
+              <T v="titulo" style={{ color: C.ambar }}>{quetzales(total / 100)}</T>
+            </View>
+            <Chips>
+              <Chip titulo="Contado" activo={condicion === 'contado'} onPress={() => setCondicion('contado')} />
+              <Chip titulo="Crédito" activo={condicion === 'credito'} onPress={() => setCondicion('credito')} />
+            </Chips>
+            {condicion === 'credito' ? <T v="suave">Escribe el anticipo, o déjalo vacío si no deja nada.</T> : null}
+            {pagos.map((p, i) => (
+              <View key={i} style={{ gap: 10, paddingTop: 8 }}>
+                <Chips>{METODOS.map((m) => <Chip key={m.id} titulo={m.nombre} activo={p.metodo === m.id} onPress={() => ponPago(i, { metodo: m.id })} />)}</Chips>
+                {unico ? null : <Campo etiqueta={pagos.length > 1 ? `Monto del pago ${i + 1} (Q)` : 'Anticipo (Q)'} value={p.monto} onChangeText={(m) => ponPago(i, { monto: m })} keyboardType="decimal-pad" />}
+                {p.metodo !== 'efectivo' ? <Campo etiqueta={pagos.length > 1 ? `Referencia del pago ${i + 1}` : 'Referencia'} placeholder="No. de boleta o autorización" ayuda="Nunca escribas el número de la tarjeta." value={p.referencia} onChangeText={(referencia) => ponPago(i, { referencia })} /> : null}
+                {pagos.length > 1 ? <Boton titulo={`Quitar pago ${i + 1}`} tipo="linea" onPress={() => setPagos((l) => l.filter((_, j) => j !== i))} /> : null}
+              </View>
+            ))}
+            {unico && pagos[0].metodo === 'efectivo' ? <Campo etiqueta="Con cuánto paga (Q)" placeholder="Opcional" value={recibido} onChangeText={setRecibido} keyboardType="decimal-pad" /> : null}
+            {cambio !== null && cambio >= 0 ? <T v="seccion">Cambio: {quetzales(cambio / 100)}</T> : null}
+            {!unico && resta > 0 ? <T v="fuerte">{condicion === 'credito' ? 'Queda debiendo' : 'Falta por cobrar'}: {quetzales(resta / 100)}</T> : null}
+            {pagos.length < 4 ? <Boton titulo="Dividir en otro método" tipo="linea" icono="git-branch-outline" onPress={dividir} /> : null}
+          </Tarjeta>
+          <Boton titulo="Registrar venta" icono="checkmark" onPress={vender} ocupado={ocupado} />
+        </>
+      ) : null}
+    </Pantalla>
+  );
+}
+
+function Redondo({ icono, etiqueta, onPress }: { icono: 'add' | 'remove' | 'trash-outline'; etiqueta: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={etiqueta} onPress={onPress}
+      style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: C.borde, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <Ionicons name={icono} size={20} color={C.texto} />
+    </Pressable>
+  );
+}

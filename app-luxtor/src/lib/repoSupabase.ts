@@ -5,6 +5,7 @@ import { almacenSesion } from './almacen';
 import { CHECKLIST_BASE } from './catalogo';
 import type { ArchivoLocal, Orden, Perfil, Repo, Vehiculo } from './tipos';
 import { normalizar } from './util';
+import { ventasSupabase } from './ventasSupabase';
 
 const HORA = 3600;
 
@@ -14,6 +15,7 @@ const TRADUCCIONES: [RegExp, string][] = [
   [/already registered/i, 'Ya existe una cuenta con ese correo. Inicia sesión.'],
   [/password should be/i, 'La contraseña es muy corta o muy fácil de adivinar.'],
   [/vehiculos_placa_key/i, 'Ya hay un vehículo registrado con esa placa.'],
+  [/productos_codigo_key/i, 'Ya hay un producto con ese código.'],
   [/vehiculos_placa_check/i, 'La placa debe tener de 3 a 10 letras y números.'],
   [/network request failed|failed to fetch/i, 'No hay conexión. Revisa tu internet e intenta otra vez.'],
   [/cannot coerce/i, 'No se encontró, o esta cuenta no tiene acceso.'],
@@ -121,6 +123,7 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
   };
 
   return {
+    ...ventasSupabase(sb, { dato, ok }),
     async sesion() {
       const { data } = await sb.auth.getSession();
       return data.session ? perfil(data.session.user.id) : null;

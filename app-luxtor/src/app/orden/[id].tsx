@@ -6,6 +6,7 @@ import { ESTADOS, ESTADOS_ITEM, MODULOS } from '../../lib/catalogo';
 import { repo } from '../../lib/repo';
 import { esPersonal, useSesion } from '../../lib/sesion';
 import type { Estado, ItemChecklist, OrdenDetalle } from '../../lib/tipos';
+import { numeroVenta, quetzales } from '../../lib/dinero';
 import { mensajeAvance } from '../../lib/mensajes';
 import { fecha, km, numeroOrden, useAccion, useCarga, whatsapp, type Guardar } from '../../lib/util';
 import { Archivos } from '../../ui/Archivos';
@@ -114,9 +115,19 @@ function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal:
         {o.descripcion ? <T v="suave">{o.descripcion}</T> : null}
       </Tarjeta>
       <ProximaRevision orden={o} editable={personal} ocupado={ocupado} guardar={guardar} />
+      {personal ? <Boton titulo="Cobrar esta orden" icono="cash-outline" onPress={() => router.push({ pathname: '/nueva-venta', params: { orden: o.id } })} /> : null}
+      {personal ? <VentasDeOrden id={o.id} /> : null}
       <Boton titulo="Ver datos del vehículo" tipo="linea" icono="car-sport-outline" onPress={() => router.push(`/vehiculo/${o.vehiculoId}`)} />
     </>
   );
+}
+
+/** Avisa si la orden ya se cobró, para no cobrarla dos veces. */
+function VentasDeOrden({ id }: { id: string }) {
+  const { datos } = useCarga(() => repo.ventas({ ordenId: id }), id);
+  return datos?.filter((v) => !v.anulada).map((v) => (
+    <Boton key={v.id} titulo={`Ya cobrada: ${numeroVenta(v.numero)}, ${quetzales(v.total)}`} tipo="linea" icono="receipt-outline" onPress={() => router.push(`/venta/${v.id}`)} />
+  ));
 }
 
 const ICONO = { pendiente: 'ellipse-outline', ok: 'checkmark-circle', detalle: 'alert-circle', na: 'remove-circle-outline' } as const;
