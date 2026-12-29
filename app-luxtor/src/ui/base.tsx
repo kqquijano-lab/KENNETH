@@ -30,7 +30,7 @@ export function T({ v = 'normal', style, ...p }: TextProps & { v?: keyof typeof 
 }
 
 export function Pantalla({
-  children, titulo, cargando, onRecargar, conTabs, error,
+  children, titulo, cargando, onRecargar, conTabs, ancha, error,
 }: {
   children: ReactNode;
   titulo?: string;
@@ -38,6 +38,8 @@ export function Pantalla({
   onRecargar?: () => void;
   /** Pantalla dentro de las pestañas: no tiene encabezado propio. */
   conTabs?: boolean;
+  /** Aprovecha el ancho de una computadora. */
+  ancha?: boolean;
   error?: string;
 }) {
   const margen = useSafeAreaInsets();
@@ -53,7 +55,7 @@ export function Pantalla({
           onRecargar ? <RefreshControl refreshing={!!cargando} onRefresh={onRecargar} tintColor={C.ambar} /> : undefined
         }
         contentContainerStyle={{
-          padding: 20, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center',
+          padding: 20, gap: 16, width: '100%', maxWidth: ancha ? 1200 : 720, alignSelf: 'center',
           paddingTop: conTabs ? margen.top + 20 : 20, paddingBottom: conTabs ? 32 : margen.bottom + 32,
         }}
       >

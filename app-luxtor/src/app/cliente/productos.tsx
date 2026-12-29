@@ -38,7 +38,7 @@ export default function Productos() {
   const { datos, error, cargando, recargar } = useCarga(async () => ({ col, lista: await pedir(col) }), col);
   const lista = datos?.col === col ? datos.lista : null;
   return (
-    <Pantalla conTabs titulo="Productos" cargando={cargando} onRecargar={recargar}>
+    <Pantalla conTabs ancha titulo="Productos" cargando={cargando} onRecargar={recargar}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
         {COLECCIONES.map((c) => <Chip key={c.id} titulo={c.nombre} activo={col === c.id} onPress={() => setCol(c.id)} />)}
       </ScrollView>

@@ -71,3 +71,7 @@ npm run test:permisos   # necesita PostgreSQL local
 
 - Recuperar contraseña y notificaciones push (hoy el aviso al cliente sale por WhatsApp).
 - **Fase 2:** insumos por orden, descuento de inventario con la tienda Luxtor y facturación.
+
+## Versión web
+
+Es la misma app, con menú lateral y el **Panel** de jefatura en computadora. El flujo de GitHub Pages la publica en `/<repositorio>/app/` cada vez que cambia `main`.

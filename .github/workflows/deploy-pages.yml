@@ -23,6 +23,20 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # La app Luxtor en versión web queda en /<repositorio>/app/
+      - name: Build Luxtor web
+        working-directory: app-luxtor
+        env:
+          WEB_BASE: /${{ github.event.repository.name }}/app
+        run: |
+          npm ci
+          npx expo export -p web --output-dir ../app
+          cp ../app/index.html ../404.html
+          rm -rf node_modules
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
