@@ -1,19 +1,20 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { METODOS, monto, nombreMetodo, numeroVenta, quetzales, saldo } from '../../lib/dinero';
+import { EFECTIVO, faltaEnPago, monto, nombrePago, numeroVenta, quetzales, saldo } from '../../lib/dinero';
 import { repo } from '../../lib/repo';
 import { useSesion } from '../../lib/sesion';
-import type { Metodo, Venta } from '../../lib/tipos';
+import type { Venta } from '../../lib/tipos';
 import { avisar, confirmar, fechaHora, useAccion, useCarga, whatsapp, type Guardar } from '../../lib/util';
-import { Boton, Campo, Cargando, Chip, Chips, Pantalla, T, Tarjeta } from '../../ui/base';
+import { Boton, Campo, Cargando, Pantalla, T, Tarjeta } from '../../ui/base';
+import { ElegirPago } from '../../ui/ElegirPago';
 import { C } from '../../ui/tema';
 
 const comprobante = (v: Venta) => [
   `*Luxtor* · Comprobante ${numeroVenta(v.numero)}`,
   v.items.map((i) => `${i.cantidad} x ${i.nombre}: ${quetzales(i.cantidad * i.precio)}`).join('\n'),
   [v.descuento ? `Descuento: ${quetzales(v.descuento)}` : '', `*Total: ${quetzales(v.total)}*`,
-    ...v.pagos.map((p) => `${nombreMetodo(p.metodo)}: ${quetzales(p.monto)}`), saldo(v) > 0 ? `Saldo pendiente: ${quetzales(saldo(v))}` : ''].filter(Boolean).join('\n'),
+    ...v.pagos.map((p) => `${nombrePago(p)}: ${quetzales(p.monto)}`), saldo(v) > 0 ? `Saldo pendiente: ${quetzales(saldo(v))}` : ''].filter(Boolean).join('\n'),
   'Este comprobante no es una factura.',
 ].join('\n\n');
 
@@ -35,7 +36,7 @@ function Detalle({ v, ocupado, guardar }: { v: Venta; ocupado: boolean; guardar:
   const admin = useSesion().perfil?.rol === 'admin';
   const [factura, setFactura] = useState(v.factura);
   const [abono, setAbono] = useState('');
-  const [metodo, setMetodo] = useState<Metodo>('efectivo');
+  const [forma, setForma] = useState(EFECTIVO);
   const [referencia, setReferencia] = useState('');
   const debe = saldo(v);
 
@@ -43,7 +44,9 @@ function Detalle({ v, ocupado, guardar }: { v: Venta; ocupado: boolean; guardar:
     const m = monto(abono);
     if (!m) return avisar('Revisa el abono', 'Escribe solo el número.');
     if (m > debe) return avisar('Revisa el abono', `El saldo es de ${quetzales(debe)}.`);
-    if (await guardar(() => repo.abonarVenta(v.id, { metodo, monto: m, referencia: referencia.trim() }))) { setAbono(''); setReferencia(''); }
+    const falta = faltaEnPago(forma);
+    if (falta) return avisar('Falta un dato del pago', falta);
+    if (await guardar(() => repo.abonarVenta(v.id, { ...forma, monto: m, referencia: referencia.trim() }))) { setAbono(''); setReferencia(''); }
   };
   const anular = async () => {
     if (await confirmar('Anular venta', 'Las piezas regresan al inventario y la venta deja de contar. No se puede deshacer. Si ya tiene factura, anúlala también en SES4.', 'Anular')) {
@@ -58,6 +61,8 @@ function Detalle({ v, ocupado, guardar }: { v: Venta; ocupado: boolean; guardar:
         <T v="titulo">{quetzales(v.total)}</T>
         <T v="suave">{fechaHora(v.creado)} · {v.condicion === 'contado' ? 'Contado' : 'Crédito'}{v.vendedor ? ` · ${v.vendedor}` : ''}</T>
         <T>{v.clienteNombre || 'Consumidor final'} · NIT {v.clienteNit}</T>
+        {v.entrega || v.medio ? <T v="suave">{[v.entrega && `Entrega: ${v.entrega}`, v.medio && `Pedido por: ${v.medio}`].filter(Boolean).join(' · ')}</T> : null}
+        {v.nota ? <T>{v.nota}</T> : null}
         {debe > 0 ? <T v="fuerte" style={{ color: C.ambar }}>Saldo pendiente: {quetzales(debe)}</T> : null}
       </Tarjeta>
       <Tarjeta>
@@ -67,15 +72,15 @@ function Detalle({ v, ocupado, guardar }: { v: Venta; ocupado: boolean; guardar:
       </Tarjeta>
       <Tarjeta>
         <T v="seccion">Pagos</T>
-        {v.pagos.map((p, n) => <Renglon key={n} a={nombreMetodo(p.metodo)} b={quetzales(p.monto)} nota={[fechaHora(p.creado), p.referencia].filter(Boolean).join(' · ')} />)}
+        {v.pagos.map((p, n) => <Renglon key={n} a={nombrePago(p)} b={quetzales(p.monto)} nota={[fechaHora(p.creado), p.referencia].filter(Boolean).join(' · ')} />)}
         {!v.pagos.length ? <T v="suave">Todavía no hay pagos.</T> : null}
       </Tarjeta>
       {debe > 0 ? (
         <Tarjeta>
           <T v="seccion">Recibir abono</T>
-          <Chips>{METODOS.map((m) => <Chip key={m.id} titulo={m.nombre} activo={metodo === m.id} onPress={() => setMetodo(m.id)} />)}</Chips>
+          <ElegirPago valor={forma} onCambio={setForma} />
           <Campo etiqueta="Monto del abono (Q)" value={abono} onChangeText={setAbono} keyboardType="decimal-pad" />
-          {metodo !== 'efectivo' ? <Campo etiqueta="Referencia del abono" value={referencia} onChangeText={setReferencia} ayuda="Nunca escribas el número de la tarjeta." /> : null}
+          {forma.metodo !== 'efectivo' ? <Campo etiqueta="Referencia del abono" value={referencia} onChangeText={setReferencia} ayuda="Nunca escribas el número de la tarjeta." /> : null}
           <Boton titulo="Guardar abono" onPress={abonar} ocupado={ocupado} />
         </Tarjeta>
       ) : null}

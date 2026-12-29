@@ -1,4 +1,4 @@
-import type { Cobro, Metodo, Venta } from './tipos';
+import type { Cobro, FormaPago, Metodo, Venta } from './tipos';
 
 /** Se calcula en centavos enteros para que las sumas siempre cuadren. */
 export const centavos = (q: number) => Math.round(q * 100);
@@ -22,9 +22,30 @@ export const METODOS: { id: Metodo; nombre: string }[] = [
   { id: 'transferencia', nombre: 'Transferencia o depósito' },
   { id: 'cheque', nombre: 'Cheque' },
 ];
-export const nombreMetodo = (m: Metodo) => METODOS.find((x) => x.id === m)!.nombre;
-export const porMetodo = (l: Cobro[]) =>
-  METODOS.map((m) => ({ ...m, total: suma(l.filter((c) => c.metodo === m.id).map((c) => c.monto)) })).filter((m) => m.total);
+/** POS y bancos donde Luxtor recibe dinero. Para agregar otro, basta escribirlo aquí. */
+export const BANCOS: Partial<Record<Metodo, string[]>> = {
+  tarjeta: ['NeoNet', 'BAC'],
+  cuotas: ['NeoNet', 'BAC'],
+  transferencia: ['Banco Industrial', 'Banrural', 'BAC'],
+};
+export const CUOTAS = [3, 6, 10, 12];
+export const EFECTIVO: FormaPago = { metodo: 'efectivo', banco: '', cuotas: null };
+export const nombrePago = (p: FormaPago) =>
+  (p.cuotas ? `Tarjeta en ${p.cuotas} cuotas` : METODOS.find((x) => x.id === p.metodo)!.nombre) + (p.banco ? ` · ${p.banco}` : '');
+/** Qué falta elegir en un pago, o null si está completo. */
+export const faltaEnPago = (p: FormaPago) =>
+  p.metodo === 'cuotas' && !p.cuotas ? 'Elige en cuántas cuotas.'
+    : BANCOS[p.metodo] && !p.banco ? (p.metodo === 'transferencia' ? 'Elige a qué banco entró.' : 'Elige en qué POS se cobró.') : null;
+
+export const ENTREGAS = ['Tienda', 'Guatex', 'Cargo', 'Forza Delivery', 'Mensajería'];
+export const MEDIOS = ['Tienda', 'WhatsApp', 'Facebook', 'Instagram', 'Teléfono'];
+
+/** Lo recibido, separado por forma de pago, banco y cuotas: así se cuadra contra cada POS. */
+export function porForma(l: Cobro[]) {
+  const orden = (c: FormaPago) => METODOS.findIndex((m) => m.id === c.metodo) * 100 + (c.cuotas ?? 0);
+  const nombres = [...new Set([...l].sort((a, b) => orden(a) - orden(b)).map(nombrePago))];
+  return nombres.map((nombre) => ({ nombre, total: suma(l.filter((c) => nombrePago(c) === nombre).map((c) => c.monto)) }));
+}
 
 /** Ganancia de lo vendido. Los productos sin costo no se cuentan y se avisa cuántos son. */
 export function ganancia(ventas: Venta[]) {

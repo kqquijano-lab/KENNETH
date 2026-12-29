@@ -143,15 +143,23 @@ export type Producto = {
   costo: number | null;
   foto: string | null;
   activo: boolean;
+  /** Se vende, pero no lleva existencias. */
+  esServicio: boolean;
   /** Piezas por sucursal. */
   existencias: Record<string, number>;
 };
-export type DatosProducto = Pick<Producto, 'codigo' | 'nombre' | 'categoria' | 'precio' | 'activo'>;
+export type DatosProducto = Pick<Producto, 'codigo' | 'nombre' | 'categoria' | 'precio' | 'activo' | 'esServicio'>;
 export type ProductoTienda = { tiendaId: number; nombre: string; categoria: string; precio: number; foto: string | null };
 export type Movimiento = { id: string; sucursalId: string; cantidad: number; motivo: 'entrada' | 'salida' | 'venta' | 'anulacion'; nota: string; creado: string };
 
 export type ItemVenta = { productoId: string | null; nombre: string; cantidad: number; precio: number; costo?: number | null };
-export type Pago = { metodo: Metodo; monto: number; referencia: string; creado: string };
+export type FormaPago = {
+  metodo: Metodo;
+  /** POS de la tarjeta o banco de la transferencia. Vacío si no aplica. */
+  banco: string;
+  cuotas: number | null;
+};
+export type Pago = FormaPago & { monto: number; referencia: string; creado: string };
 export type Venta = {
   id: string;
   numero: number;
@@ -166,6 +174,8 @@ export type Venta = {
   total: number;
   factura: string;
   nota: string;
+  entrega: string;
+  medio: string;
   anulada: string | null;
   creado: string;
   items: ItemVenta[];
@@ -173,8 +183,8 @@ export type Venta = {
 };
 export type NuevaVenta = Pick<
   Venta,
-  'id' | 'sucursalId' | 'ordenId' | 'clienteNombre' | 'clienteNit' | 'clienteTelefono' | 'condicion' | 'descuento' | 'nota' | 'items'
-> & { pagos: Omit<Pago, 'creado'>[] };
+  'id' | 'sucursalId' | 'ordenId' | 'clienteNombre' | 'clienteNit' | 'clienteTelefono' | 'condicion' | 'descuento' | 'nota' | 'entrega' | 'medio' | 'items'
+> & { vendedorId: string; pagos: Omit<Pago, 'creado'>[] };
 /** Un pago recibido, con la venta a la que pertenece. */
 export type Cobro = Pago & { ventaId: string; sucursalId: string };
 

@@ -8,7 +8,7 @@ type Ayudas = { dato: <T>(r: Resp & { data: T }) => NonNullable<T>; ok: (r: Resp
 const VENTA = '*, perfiles(nombre), venta_items(*, venta_item_costos(costo)), venta_pagos(*)';
 const PAGINA = 1000;
 
-const aPago = (p: Fila): Pago => ({ metodo: p.metodo, monto: Number(p.monto), referencia: p.referencia, creado: p.creado });
+const aPago = (p: Fila): Pago => ({ metodo: p.metodo, banco: p.banco, cuotas: p.cuotas, monto: Number(p.monto), referencia: p.referencia, creado: p.creado });
 const aVenta = (f: Fila): Venta => ({
   id: f.id,
   numero: f.numero,
@@ -23,6 +23,8 @@ const aVenta = (f: Fila): Venta => ({
   total: Number(f.total),
   factura: f.factura,
   nota: f.nota,
+  entrega: f.entrega,
+  medio: f.medio,
   anulada: f.anulada,
   creado: f.creado,
   items: f.venta_items
@@ -62,11 +64,12 @@ export function ventasSupabase(sb: SupabaseClient, { dato, ok }: Ayudas): RepoVe
         costo: f.producto_costos ? Number(f.producto_costos.costo) : null,
         foto: f.foto,
         activo: f.activo,
+        esServicio: f.es_servicio,
         existencias: Object.fromEntries(f.existencias.map((e: Fila) => [e.sucursal_id, e.cantidad])),
       }));
     },
-    async guardarProducto(d, costo, id) {
-      const fila = { ...d, codigo: d.codigo || null };
+    async guardarProducto({ esServicio, ...d }, costo, id) {
+      const fila = { ...d, es_servicio: esServicio, codigo: d.codigo || null };
       const t = sb.from('productos');
       const { id: producto_id } = dato(await (id ? t.update(fila).eq('id', id) : t.insert(fila)).select('id').single());
       const c = sb.from('producto_costos');
@@ -119,13 +122,14 @@ export function ventasSupabase(sb: SupabaseClient, { dato, ok }: Ayudas): RepoVe
           p: {
             id: v.id, sucursal: v.sucursalId, orden: v.ordenId, cliente: v.clienteNombre, nit: v.clienteNit, telefono: v.clienteTelefono,
             condicion: v.condicion, descuento: v.descuento, nota: v.nota, pagos: v.pagos,
+            vendedor: v.vendedorId, entrega: v.entrega, medio: v.medio,
             items: v.items.map((i) => ({ producto: i.productoId, nombre: i.nombre, cantidad: i.cantidad, precio: i.precio })),
           },
         }),
       );
     },
     async abonarVenta(p_venta, p) {
-      ok(await sb.rpc('abonar_venta', { p_venta, p_metodo: p.metodo, p_monto: p.monto, p_referencia: p.referencia }));
+      ok(await sb.rpc('abonar_venta', { p_venta, p_metodo: p.metodo, p_monto: p.monto, p_referencia: p.referencia, p_banco: p.banco, p_cuotas: p.cuotas }));
     },
     async anotarFactura(id, factura) {
       ok(await sb.from('ventas').update({ factura }).eq('id', id));

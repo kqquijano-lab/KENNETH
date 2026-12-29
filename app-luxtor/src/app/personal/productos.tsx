@@ -59,7 +59,7 @@ export default function Inventario() {
           <View style={{ flex: 1, gap: 2 }}>
             <T v="fuerte" numberOfLines={2}>{p.nombre}</T>
             <T v="suave">{[p.codigo, p.activo ? '' : 'No se vende'].filter(Boolean).join(' · ') || p.categoria}</T>
-            <Existencias p={p} sucursales={datos!.sucursales} />
+            {p.esServicio ? <T v="suave">Servicio</T> : <Existencias p={p} sucursales={datos!.sucursales} />}
           </View>
           <T v="fuerte" style={{ color: C.ambar }}>{quetzales(p.precio)}</T>
         </Tarjeta>

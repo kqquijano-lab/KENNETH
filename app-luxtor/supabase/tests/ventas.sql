@@ -37,6 +37,22 @@ select public.anular_venta('30000000-0000-0000-0000-000000000001');
 select pg_temp.es($$select cantidad::text from public.existencias$$, '8', 'anular devuelve las piezas');
 select pg_temp.debe_fallar($$select public.anular_venta('30000000-0000-0000-0000-000000000001')$$, 'anular dos veces');
 select pg_temp.es($$select sum(cantidad)::text from public.inventario_movimientos$$, '8', 'el historial cuadra con la existencia');
+-- 0006: vendedor, entrega, medio, banco, cuotas y servicios.
+insert into public.productos (id, nombre, precio, es_servicio) values ('20000000-0000-0000-0000-000000000003', 'Servicio de instalación', 50, true);
+set request.uid = '00000000-0000-0000-0000-00000000000b';
+create function pg_temp.venta6(n int, extra jsonb, pago jsonb) returns uuid language sql as $$
+  select public.registrar_venta(jsonb_build_object('id', format('30000000-0000-0000-0000-%s', lpad(n::text, 12, '0')), 'sucursal', 'amatitlan', 'condicion', 'contado', 'pagos', jsonb_build_array(pago),
+   'items', '[{"producto":"20000000-0000-0000-0000-000000000003","nombre":"Instalación","cantidad":2,"precio":50},{"producto":"20000000-0000-0000-0000-000000000001","nombre":"Neblinera","cantidad":1,"precio":100}]'::jsonb) || extra) $$;
+select pg_temp.debe_fallar($$select pg_temp.venta6(6,'{"vendedor":"00000000-0000-0000-0000-0000000000c2"}','{"metodo":"efectivo","monto":200}')$$, 'que un cliente quede como vendedor');
+select pg_temp.debe_fallar($$select pg_temp.venta6(6,'{}','{"metodo":"efectivo","cuotas":3,"monto":200}')$$, 'cuotas en efectivo');
+select pg_temp.venta6(6,'{"vendedor":"00000000-0000-0000-0000-00000000000a","entrega":"Guatex","medio":"WhatsApp"}','{"metodo":"cuotas","banco":"NeoNet","cuotas":12,"monto":200}');
+select pg_temp.es($$select right(vendedor_id::text, 1) || entrega || medio from public.ventas where id = '30000000-0000-0000-0000-000000000006'$$, 'aGuatexWhatsApp', 'guarda vendedor, entrega y medio');
+select pg_temp.es($$select banco || cuotas from public.venta_pagos where venta_id = '30000000-0000-0000-0000-000000000006'$$, 'NeoNet12', 'guarda banco y cuotas');
+select pg_temp.es($$select count(*)::text from public.existencias where producto_id = '20000000-0000-0000-0000-000000000003'$$, '0', 'un servicio no lleva existencias');
+set request.uid = '00000000-0000-0000-0000-00000000000a';
+update public.productos set es_servicio = false where id = '20000000-0000-0000-0000-000000000003';
+select public.anular_venta('30000000-0000-0000-0000-000000000006');
+select pg_temp.es($$select count(*) || '/' || sum(cantidad) from public.existencias$$, '1/8', 'anular devuelve solo lo que se descontó');
 set request.uid = '00000000-0000-0000-0000-0000000000c2';
 select pg_temp.es($$select (select count(*) from public.ventas) + (select count(*) from public.productos) + (select count(*) from public.venta_pagos) || ''$$, '0', 'el cliente no ve ventas ni productos internos');
 select pg_temp.debe_fallar($$select pg_temp.venta(3,'credito',0,'[]')$$, 'que un cliente registre ventas');

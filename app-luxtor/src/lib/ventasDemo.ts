@@ -13,13 +13,14 @@ type Herramientas = {
   buscar: <T extends { id: string }>(l: T[], id: string) => T;
   id: () => string;
   quien: (b: BDVentas) => Perfil | null;
+  vendedores: (b: BDVentas) => Perfil[];
 };
 
 export function semillaVentas(hace: (h: number) => string): BDVentas {
   const p = (id: string, nombre: string, categoria: string, precio: number, costo: number, a: number, e: number): Producto => ({
-    id, codigo: id.toUpperCase(), nombre, categoria, precio, costo, foto: null, activo: true, existencias: { amatitlan: a, escuintla: e },
+    id, codigo: id.toUpperCase(), nombre, categoria, precio, costo, foto: null, activo: true, esServicio: false, existencias: { amatitlan: a, escuintla: e },
   });
-  const base = { ordenId: null, vendedor: 'Personal de ejemplo', clienteNit: 'CF', clienteTelefono: '', descuento: 0, factura: '', nota: '', anulada: null };
+  const base = { ordenId: null, vendedor: 'Personal de ejemplo', clienteNit: 'CF', clienteTelefono: '', descuento: 0, factura: '', nota: '', entrega: 'Tienda', medio: 'Tienda', anulada: null };
   return {
     productos: [
       p('neb-01', 'Neblineras de ejemplo', 'Neblineras', 1500, 900, 8, 3),
@@ -29,17 +30,18 @@ export function semillaVentas(hace: (h: number) => string): BDVentas {
     movimientos: [],
     ventas: [
       { ...base, id: 's2', numero: 2, sucursalId: 'escuintla', clienteNombre: 'Cliente a crédito', clienteTelefono: '55550000', condicion: 'credito', total: 2200, creado: hace(50),
-        items: [{ productoId: 'bar-01', nombre: 'Barra LED de ejemplo', cantidad: 1, precio: 2200, costo: 1300 }], pagos: [{ metodo: 'efectivo', monto: 1000, referencia: '', creado: hace(50) }] },
+        items: [{ productoId: 'bar-01', nombre: 'Barra LED de ejemplo', cantidad: 1, precio: 2200, costo: 1300 }], pagos: [{ metodo: 'efectivo', banco: '', cuotas: null, monto: 1000, referencia: '', creado: hace(50) }] },
       { ...base, id: 's1', numero: 1, sucursalId: 'amatitlan', clienteNombre: '', condicion: 'contado', total: 900, creado: hace(0),
-        items: [{ productoId: 'bom-01', nombre: 'Bombillas LED de ejemplo', cantidad: 2, precio: 450, costo: 200 }], pagos: [{ metodo: 'tarjeta', monto: 900, referencia: '', creado: hace(0) }] },
+        items: [{ productoId: 'bom-01', nombre: 'Bombillas LED de ejemplo', cantidad: 2, precio: 450, costo: 200 }], pagos: [{ metodo: 'tarjeta', banco: 'NeoNet', cuotas: null, monto: 900, referencia: '', creado: hace(0) }] },
     ],
   };
 }
 
-export function ventasDemo({ leer, cambiar, copia, buscar, id, quien }: Herramientas): RepoVentas {
+export function ventasDemo({ leer, cambiar, copia, buscar, id, quien, vendedores }: Herramientas): RepoVentas {
   const ahora = () => new Date().toISOString();
   const mover = (b: BDVentas, productoId: string, sucursalId: string, cantidad: number, motivo: Movimiento['motivo'], nota = '') => {
     const p = buscar(b.productos, productoId);
+    if (p.esServicio) return;
     p.existencias[sucursalId] = (p.existencias[sucursalId] ?? 0) + cantidad;
     b.movimientos.unshift({ id: id(), productoId, sucursalId, cantidad, motivo, nota, creado: ahora() });
   };
@@ -58,7 +60,7 @@ export function ventasDemo({ leer, cambiar, copia, buscar, id, quien }: Herramie
         for (const { tiendaId, ...d } of l) {
           const p = b.productos.find((y) => y.tiendaId === tiendaId);
           if (p) Object.assign(p, d);
-          else b.productos.push({ ...d, tiendaId, id: id(), codigo: '', costo: null, activo: true, existencias: {} });
+          else b.productos.push({ ...d, tiendaId, id: id(), codigo: '', costo: null, activo: true, esServicio: false, existencias: {} });
         }
       }),
     ajustarExistencia: (p, s, n, nota) => cambiar((b) => mover(b, p, s, n, n > 0 ? 'entrada' : 'salida', nota)),
@@ -74,7 +76,7 @@ export function ventasDemo({ leer, cambiar, copia, buscar, id, quien }: Herramie
       (await leer()).ventas.filter((v) => !v.anulada).flatMap((v) =>
         v.pagos.filter((p) => p.creado >= desde && p.creado < hasta).map((p) => ({ ...p, ventaId: v.id, sucursalId: v.sucursalId }))),
     venta: async (x) => copia(buscar((await leer()).ventas, x)),
-    registrarVenta: (v) =>
+    registrarVenta: ({ vendedorId, ...v }) =>
       cambiar((b) => {
         if (b.ventas.some((y) => y.id === v.id)) return v.id;
         const creado = ahora();
@@ -82,7 +84,7 @@ export function ventasDemo({ leer, cambiar, copia, buscar, id, quien }: Herramie
         const items = v.items.map((i) => ({ ...i, costo: i.productoId ? buscar(b.productos, i.productoId).costo : null }));
         items.forEach((i) => i.productoId && mover(b, i.productoId, v.sucursalId, -i.cantidad, 'venta'));
         b.ventas.push({
-          ...v, items, total, numero: Math.max(0, ...b.ventas.map((y) => y.numero)) + 1, vendedor: quien(b)?.nombre ?? '', factura: '', anulada: null, creado,
+          ...v, items, total, numero: Math.max(0, ...b.ventas.map((y) => y.numero)) + 1, vendedor: (vendedores(b).find((y) => y.id === vendedorId) ?? quien(b))?.nombre ?? '', factura: '', anulada: null, creado,
           pagos: v.pagos.map((p) => ({ ...p, creado })),
         });
         return v.id;

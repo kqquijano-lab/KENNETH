@@ -23,7 +23,7 @@ Para verla con datos de ejemplo, deja vacíos los dos valores de `.env` y arranc
 
 El proyecto se llama `luxtor`. Su dirección y su llave **pública** están en `.env`, que sí se guarda en el repositorio porque esos dos valores van dentro de la app publicada. Nunca pongas ahí la llave secreta.
 
-Los archivos de `supabase/migrations/` ya están aplicados. Para el primer administrador, desde el SQL Editor:
+Los archivos de `supabase/migrations/` ya están aplicados, menos `0006_detalles_de_venta.sql`: aplícalo antes de publicar esta versión, porque la app usa esas columnas. Para el primer administrador, desde el SQL Editor:
 
 ```sql
 update public.perfiles set rol = 'admin' where email = 'tu-correo';
@@ -58,6 +58,7 @@ Cada vehículo recibe un código de un solo uso. El cliente escribe la placa y e
 | Servicios, checklist, WhatsApp | `src/lib/catalogo.ts` |
 | Trabajos de la página en la fototeca | `src/lib/trabajosWeb.ts` |
 | Sucursales | tabla `sucursales` en Supabase (demo: `catalogo.ts`) |
+| POS, bancos, cuotas y formas de entrega | `src/lib/dinero.ts` |
 | Secciones de la tienda | `src/app/cliente/productos.tsx` |
 
 ## Pruebas
@@ -69,7 +70,7 @@ npm run test:permisos   # necesita PostgreSQL local
 
 ## Ventas e inventario
 
-Solo para el personal: vender (contado o crédito; efectivo, tarjeta, cuotas, transferencia, cheque o combinados), abonos, corte por periodo, productos y existencias por sucursal. Los costos, la ganancia y anular ventas son solo de administradores. Las ventas son en quetzales; El Salvador no está incluido. "Copiar de luxtor.gt" trae el catálogo de la tienda sin costos ni existencias.
+Solo para el personal: vender (contado o crédito; efectivo, tarjeta, cuotas, transferencia, cheque o combinados), abonos, corte por periodo, productos y existencias por sucursal. Cada venta guarda quién vendió, la entrega y por dónde pidió el cliente; cada pago, el POS o banco y las cuotas, para cuadrar la caja. Los servicios se venden sin llevar existencias. Los costos, la ganancia y anular ventas son solo de administradores. Las ventas son en quetzales; El Salvador no está incluido. "Copiar de luxtor.gt" trae el catálogo de la tienda sin costos ni existencias.
 
 ## Pendiente
 

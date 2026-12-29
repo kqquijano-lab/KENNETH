@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { ganancia, numeroVenta, PERIODOS, porMetodo, quetzales, rango, saldo, suma, type Periodo } from '../../lib/dinero';
+import { ganancia, numeroVenta, PERIODOS, porForma, quetzales, rango, saldo, suma, type Periodo } from '../../lib/dinero';
 import { repo } from '../../lib/repo';
 import { useSesion } from '../../lib/sesion';
 import type { Venta } from '../../lib/tipos';
@@ -39,7 +39,7 @@ export default function Ventas() {
               {admin ? <Linea a="Ganancia estimada" b={quetzales(g.total)} /> : null}
               {admin && g.sinCosto ? <T v="suave">No incluye {g.sinCosto} {g.sinCosto === 1 ? 'pieza que no tiene' : 'piezas que no tienen'} costo guardado.</T> : null}
               <T v="fuerte" style={{ paddingTop: 6 }}>Dinero recibido</T>
-              {porMetodo(d.cobros).map((m) => <Linea key={m.id} a={m.nombre} b={quetzales(m.total)} />)}
+              {porForma(d.cobros).map((m) => <Linea key={m.nombre} a={m.nombre} b={quetzales(m.total)} />)}
               {d.cobros.length ? <Linea a="Total recibido" b={quetzales(suma(d.cobros.map((c) => c.monto)))} /> : <T v="suave">Nada todavía.</T>}
             </>
           ) : null}

@@ -109,7 +109,7 @@ export function crearRepoDemo(): Repo {
   };
 
   return {
-    ...ventasDemo({ leer, cambiar, copia, buscar, id, quien: (b) => yo(b as BD) }),
+    ...ventasDemo({ leer, cambiar, copia, buscar, id, quien: (b) => yo(b as BD), vendedores: (b) => (b as BD).perfiles.filter((p) => p.rol !== 'cliente') }),
     sesion: async () => copia(yo(await leer())),
     entrar: (email) =>
       cambiar((b) => {

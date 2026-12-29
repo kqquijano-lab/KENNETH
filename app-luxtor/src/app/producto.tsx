@@ -25,7 +25,7 @@ export default function PantallaProducto() {
     <Pantalla error={error} cargando={cargando} onRecargar={id ? recargar : undefined}>
       {id && !datos && !error ? <Cargando /> : null}
       {!id || datos ? <Datos p={datos?.p} recargar={recargar} /> : null}
-      {datos ? <Inventario {...datos} recargar={recargar} /> : null}
+      {datos && !datos.p.esServicio ? <Inventario {...datos} recargar={recargar} /> : null}
     </Pantalla>
   );
 }
@@ -34,6 +34,7 @@ function Datos({ p, recargar }: { p?: Producto; recargar: () => Promise<void> })
   const admin = useSesion().perfil?.rol === 'admin';
   const [f, setF] = useState({ nombre: p?.nombre ?? '', codigo: p?.codigo ?? '', categoria: p?.categoria ?? '', precio: p ? p.precio.toFixed(2) : '', costo: p?.costo?.toFixed(2) ?? '' });
   const [activo, setActivo] = useState(p?.activo ?? true);
+  const [esServicio, setEsServicio] = useState(p?.esServicio ?? false);
   const { ocupado, correr } = useAccion();
   const pon = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const [precio, costo] = [monto(f.precio), monto(f.costo)];
@@ -44,7 +45,7 @@ function Datos({ p, recargar }: { p?: Producto; recargar: () => Promise<void> })
     if (f.costo.trim() && costo === null) return avisar('Revisa el costo', 'Escribe solo el número, por ejemplo 900.');
     correr(async () => {
       const id = await repo.guardarProducto(
-        { nombre: f.nombre.trim(), codigo: f.codigo.trim(), categoria: f.categoria.trim(), precio, activo }, admin ? costo : undefined, p?.id,
+        { nombre: f.nombre.trim(), codigo: f.codigo.trim(), categoria: f.categoria.trim(), precio, activo, esServicio }, admin ? costo : undefined, p?.id,
       );
       if (p) { await recargar(); avisar('Guardado'); }
       else router.replace({ pathname: '/producto', params: { id } });
@@ -53,6 +54,7 @@ function Datos({ p, recargar }: { p?: Producto; recargar: () => Promise<void> })
   return (
     <Tarjeta>
       <T v="seccion">{p ? 'Datos del producto' : 'Producto nuevo'}</T>
+      <Chips><Chip titulo="Producto" activo={!esServicio} onPress={() => setEsServicio(false)} /><Chip titulo="Servicio (sin existencias)" activo={esServicio} onPress={() => setEsServicio(true)} /></Chips>
       <Campo etiqueta="Nombre del producto" value={f.nombre} onChangeText={pon('nombre')} />
       <Campo etiqueta="Código" ayuda="El mismo de SES4 o el de barras. Opcional." value={f.codigo} onChangeText={pon('codigo')} autoCapitalize="characters" autoCorrect={false} />
       <Campo etiqueta="Categoría" value={f.categoria} onChangeText={pon('categoria')} />
