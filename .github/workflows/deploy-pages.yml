@@ -27,19 +27,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      # La app Luxtor queda en la raíz de app.luxtor.gt; las otras páginas, en su carpeta.
+      # La app Luxtor en versión web queda en /<repositorio>/app/
       - name: Build Luxtor web
         working-directory: app-luxtor
+        env:
+          WEB_BASE: /${{ github.event.repository.name }}/app
         run: |
           npm ci
-          npx expo export -p web --output-dir ../publico
-          cd ..
-          cp publico/index.html publico/404.html
-          cp -r app luxtor pantalla CNAME publico/
+          npx expo export -p web --output-dir dist
+          mv dist ../app
+          cp ../app/index.html ../404.html
+          rm -rf node_modules
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: publico
+          path: '.'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

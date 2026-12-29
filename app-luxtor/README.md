@@ -32,7 +32,7 @@ update public.perfiles set rol = 'admin' where email = 'tu-correo';
 
 El resto del equipo se agrega desde la app: **Cuenta > Administrar equipo**.
 
-Los enlaces de los correos (confirmar cuenta, contraseña nueva) abren la **Site URL** de **Authentication > URL Configuration**: debe ser la dirección de la app publicada, `https://app.luxtor.gt`.
+Los enlaces de los correos (confirmar cuenta, contraseña nueva) abren la **Site URL** de **Authentication > URL Configuration**: debe ser la dirección de la app publicada, `https://kqquijano-lab.github.io/kenneth/app/`.
 
 Antes de que se registren técnicos o clientes, configura un correo propio (SMTP) en **Authentication > Emails**: el de prueba de Supabase solo escribe a los miembros del proyecto.
 
@@ -96,4 +96,4 @@ Solo para el personal: vender (contado o crédito; efectivo, tarjeta, cuotas, tr
 
 ## Versión web
 
-Es la misma app, con menú lateral y el **Panel** de jefatura en computadora. El flujo de GitHub Pages la publica en `https://app.luxtor.gt` cada vez que cambia `main`.
+Es la misma app, con menú lateral y el **Panel** de jefatura en computadora. El flujo de GitHub Pages la publica en `/<repositorio>/app/` cada vez que cambia `main`.
