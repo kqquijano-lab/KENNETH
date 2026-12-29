@@ -11,7 +11,7 @@ import { Boton, Campo, Cargando, Chip, Chips, Pantalla, T, Tarjeta } from '../ui
 import { ElegirPago } from '../ui/ElegirPago';
 import { C } from '../ui/tema';
 
-type Linea = { clave: string; productoId: string | null; nombre: string; cantidad: number; precio: string };
+type Linea = { clave: string; productoId: string | null; nombre: string; cantidad: number; precio: string; esInsumo?: boolean };
 type PagoEscrito = FormaPago & { monto: string; referencia: string };
 
 /** Vender. Con ?orden= cobra una orden de trabajo y trae sus datos. */
@@ -19,8 +19,11 @@ export default function NuevaVenta() {
   const { orden } = useLocalSearchParams<{ orden?: string }>();
   const yo = useSesion().perfil?.id ?? '';
   const { datos, error, recargar } = useCarga(async () => {
-    const [productos, sucursales, equipo, clientes, o] = await Promise.all([repo.productos(), repo.sucursales(), repo.equipo(), repo.clientesVenta(), orden ? repo.orden(orden) : null]);
-    return { productos: productos.filter((p) => p.activo), sucursales: sucursales.filter(vendeEnQuetzales), equipo, clientes, o };
+    const [productos, sucursales, equipo, clientes, o, insumos, cobros] = await Promise.all([repo.productos(), repo.sucursales(), repo.equipo(), repo.clientesVenta(), orden ? repo.orden(orden) : null,
+      orden ? repo.insumos({ ordenId: orden }) : [], orden ? repo.ventas({ ordenId: orden }) : []]);
+    return { productos: productos.filter((p) => p.activo), sucursales: sucursales.filter(vendeEnQuetzales), equipo, clientes, o,
+      // Si la orden ya se cobró, los insumos no se vuelven a poner solos.
+      insumos: cobros.some((v) => !v.anulada) ? [] : insumos };
   }, orden);
   // Un solo id por pantalla: si falla el internet y se reintenta, no se cobra dos veces.
   const id = useRef(nuevoId()).current;
@@ -43,11 +46,14 @@ export default function NuevaVenta() {
   useEffect(() => {
     if (!datos || cargada.current) return;
     cargada.current = true;
-    const { o, sucursales } = datos;
+    const { o, sucursales, insumos } = datos;
     if (!o) return;
     if (sucursales.some((s) => s.id === o.sucursalId)) setSucursal(o.sucursalId!);
     setCliente({ nombre: o.vehiculo.clienteNombre, nit: o.vehiculo.clienteNit, telefono: o.vehiculo.clienteTelefono });
-    setLineas(o.trabajos.map((t) => ({ clave: nuevoId(), productoId: null, nombre: t.nombre, cantidad: 1, precio: '' })));
+    setLineas([
+      ...o.trabajos.map((t) => ({ clave: nuevoId(), productoId: null, nombre: t.nombre, cantidad: 1, precio: '' })),
+      ...insumos.map((i) => ({ clave: nuevoId(), productoId: null, nombre: i.nombre, cantidad: i.cantidad, precio: i.costo.toFixed(2), esInsumo: true })),
+    ]);
   }, [datos]);
 
   const encontrados = q.trim() ? datos?.productos.filter((p) => normalizar(`${p.codigo} ${p.nombre}`).includes(normalizar(q))).slice(0, 8) : [];
@@ -96,7 +102,7 @@ export default function NuevaVenta() {
       await repo.registrarVenta({
         id, sucursalId: sucursal, ordenId: orden ?? null, condicion, nota: nota.trim(), entrega, medio, vendedorId: vendedor || yo, descuento: monto(descuento) ?? 0,
         clienteNombre: cliente.nombre.trim(), clienteNit: cliente.nit.trim().toUpperCase() || 'CF', clienteTelefono: cliente.telefono.trim(),
-        items: lineas.map((l) => ({ productoId: l.productoId, nombre: l.nombre.trim(), cantidad: l.cantidad, precio: monto(l.precio)! })),
+        items: lineas.map((l) => ({ productoId: l.productoId, nombre: l.nombre.trim(), cantidad: l.cantidad, precio: monto(l.precio)!, esInsumo: l.esInsumo })),
         pagos: pagos
           .map((p) => ({ metodo: p.metodo, banco: p.banco, cuotas: p.cuotas, monto: unico ? total / 100 : (monto(p.monto) ?? 0), referencia: p.referencia.trim() }))
           .filter((p) => p.monto > 0),
@@ -132,7 +138,7 @@ export default function NuevaVenta() {
             const hay = p && sucursal && !p.esServicio ? p.existencias[sucursal] : undefined;
             return (
               <Tarjeta key={l.clave}>
-                {l.productoId ? <T v="fuerte">{l.nombre}</T> : <Campo etiqueta="Servicio" placeholder="Instalación" value={l.nombre} onChangeText={(nombre) => editar(l.clave, { nombre })} />}
+                {l.productoId ? <T v="fuerte">{l.nombre}</T> : <Campo etiqueta={l.esInsumo ? 'Insumo' : 'Servicio'} placeholder={l.esInsumo ? 'Cinta, cable' : 'Instalación'} value={l.nombre} onChangeText={(nombre) => editar(l.clave, { nombre })} />}
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
                   <View style={{ flex: 1 }}><Campo etiqueta="Precio por unidad (Q)" value={l.precio} onChangeText={(precio) => editar(l.clave, { precio })} keyboardType="decimal-pad" /></View>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -155,6 +161,13 @@ export default function NuevaVenta() {
           })}
           <Boton titulo="Agregar servicio o mano de obra" tipo="linea" icono="construct-outline"
             onPress={() => setLineas((l) => [...l, { clave: nuevoId(), productoId: null, nombre: '', cantidad: 1, precio: '' }])} />
+          {orden ? (
+            <>
+              <Boton titulo="Agregar insumo" tipo="linea" icono="add"
+                onPress={() => setLineas((l) => [...l, { clave: nuevoId(), productoId: null, nombre: '', cantidad: 1, precio: '', esInsumo: true }])} />
+              <T v="suave">El técnico gana sobre los servicios. Los insumos y el descuento no cambian lo que le toca.</T>
+            </>
+          ) : null}
 
           <T v="seccion">Sucursal</T>
           <Chips>{datos.sucursales.map((s) => <Chip key={s.id} titulo={s.nombre} activo={sucursal === s.id} onPress={() => setSucursal(s.id)} />)}</Chips>

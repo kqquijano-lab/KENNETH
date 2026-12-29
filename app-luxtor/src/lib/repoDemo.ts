@@ -287,7 +287,7 @@ export function crearRepoDemo(): Repo {
         const v = buscar(b.vehiculos, o.vehiculoId);
         const ventas = b.ventas.filter((y) => y.ordenId === o.id && !y.anulada);
         return (ventas.length ? ventas : [null]).flatMap((venta) => quienes.map((t) => {
-          const instalacion = (venta?.items ?? []).filter((i) => !i.productoId || buscar(b.productos, i.productoId).esServicio).reduce((n, i) => n + i.cantidad * i.precio, 0);
+          const instalacion = (venta?.items ?? []).filter((i) => !i.esInsumo && (!i.productoId || buscar(b.productos, i.productoId).esServicio)).reduce((n, i) => n + i.cantidad * i.precio, 0);
           return {
             tecnicoId: t, tecnico: buscar(b.perfiles, t).nombre, ordenId: o.id, numero: o.numero, titulo: o.titulo, carro: `${v.marca} ${v.linea} · ${v.placa}`,
             fecha: venta && venta.creado > c.terminada ? venta.creado : c.terminada, cobrada: !!venta, instalacion, comision: c.comision, tecnicos: quienes.length,

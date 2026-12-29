@@ -76,7 +76,7 @@ La orden de trabajo, el checklist de 33 puntos y la garantía se llenan y se fir
 
 ## Técnicos
 
-Al técnico le toca un porcentaje de la instalación (40% de inicio; un administrador lo cambia en **Técnicos**). Cuenta lo que en la venta va como servicio, no los productos ni el descuento. Aparece cuando la orden está lista y cobrada, y si son dos técnicos se reparte igual. El porcentaje queda fijo al terminar cada trabajo. Los insumos se anotan aparte y no se descuentan solos. La app calcula, pero no registra que ya se le pagó.
+Al técnico le toca un porcentaje de la instalación (40% de inicio; un administrador lo cambia en **Técnicos**). Cuenta lo que en la venta va como servicio, no los productos ni el descuento. Aparece cuando la orden está lista y cobrada, y si son dos técnicos se reparte igual. El porcentaje queda fijo al terminar cada trabajo. Los insumos se le cobran al cliente: los que se anotan en la orden aparecen solos al cobrarla y no cambian lo que gana el técnico. La app calcula, pero no registra que ya se le pagó.
 
 El cliente califica desde su cuenta o con un enlace por WhatsApp (`/calificar`), que necesita la versión web publicada. Ningún técnico puede calificarse a sí mismo desde su cuenta.
 

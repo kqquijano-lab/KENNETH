@@ -34,6 +34,7 @@ const aVenta = (f: Fila): Venta => ({
       nombre: i.nombre,
       cantidad: i.cantidad,
       precio: Number(i.precio),
+      esInsumo: i.es_insumo,
       costo: i.venta_item_costos ? Number(i.venta_item_costos.costo) : null,
     })),
   pagos: f.venta_pagos.sort((a: Fila, b: Fila) => a.id - b.id).map(aPago),
@@ -127,7 +128,7 @@ export function ventasSupabase(sb: SupabaseClient, { dato, ok }: Ayudas): RepoVe
             id: v.id, sucursal: v.sucursalId, orden: v.ordenId, cliente: v.clienteNombre, nit: v.clienteNit, telefono: v.clienteTelefono,
             condicion: v.condicion, descuento: v.descuento, nota: v.nota, pagos: v.pagos,
             vendedor: v.vendedorId, entrega: v.entrega, medio: v.medio,
-            items: v.items.map((i) => ({ producto: i.productoId, nombre: i.nombre, cantidad: i.cantidad, precio: i.precio })),
+            items: v.items.map((i) => ({ producto: i.productoId, nombre: i.nombre, cantidad: i.cantidad, precio: i.precio, insumo: i.esInsumo })),
           },
         }),
       );

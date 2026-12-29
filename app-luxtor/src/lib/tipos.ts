@@ -212,7 +212,7 @@ export type DatosProducto = Pick<Producto, 'codigo' | 'nombre' | 'categoria' | '
 export type ProductoTienda = { tiendaId: number; nombre: string; categoria: string; precio: number; foto: string | null };
 export type Movimiento = { id: string; sucursalId: string; cantidad: number; motivo: 'entrada' | 'salida' | 'venta' | 'anulacion'; nota: string; creado: string };
 
-export type ItemVenta = { productoId: string | null; nombre: string; cantidad: number; precio: number; costo?: number | null };
+export type ItemVenta = { productoId: string | null; nombre: string; cantidad: number; precio: number; costo?: number | null; /** Se le cobra al cliente, pero no es mano de obra. */ esInsumo?: boolean };
 export type FormaPago = {
   metodo: Metodo;
   /** POS de la tarjeta o banco de la transferencia. Vacío si no aplica. */
