@@ -20,6 +20,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
@@ -32,6 +33,7 @@ jobs:
         working-directory: app-luxtor
         env:
           WEB_BASE: /${{ github.event.repository.name }}/app
+          EXPO_PUBLIC_WEB: ${{ steps.pages.outputs.base_url }}/app
         run: |
           npm ci
           npx expo export -p web --output-dir dist
