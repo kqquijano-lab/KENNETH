@@ -48,6 +48,7 @@ function Navegacion() {
         <Stack.Screen name="personal" options={{ headerShown: false }} />
         <Stack.Screen name="editar-vehiculo" options={{ title: 'Vehículo' }} />
         <Stack.Screen name="nueva-orden" options={{ title: 'Nueva orden de trabajo' }} />
+        <Stack.Screen name="revisiones" options={{ title: 'Próximas revisiones' }} />
       </Stack.Protected>
       <Stack.Protected guard={perfil?.rol === 'admin'}>
         <Stack.Screen name="equipo" options={{ title: 'Equipo' }} />

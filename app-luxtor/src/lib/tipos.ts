@@ -3,6 +3,7 @@ export type Estado = 'recibido' | 'diagnostico' | 'en_proceso' | 'control' | 'li
 export type Modulo = 'recepcion' | 'avance' | 'documento' | 'resultado';
 export type EstadoItem = 'pendiente' | 'ok' | 'detalle' | 'na';
 export type TipoArchivo = 'foto' | 'video' | 'documento';
+export type TipoGolpe = 'rayon' | 'golpe' | 'quebrado' | 'falta';
 
 export type Perfil = { id: string; nombre: string; email: string; telefono: string; rol: Rol };
 
@@ -33,8 +34,13 @@ export type Orden = {
   estado: Estado;
   entregaEstimada: string | null;
   creado: string;
+  kilometraje: number | null;
+  proximaFecha: string | null;
+  proximaKm: number | null;
+  proximaNota: string;
   vehiculo: Vehiculo;
 };
+export type Revision = Pick<Orden, 'kilometraje' | 'proximaFecha' | 'proximaKm' | 'proximaNota'>;
 
 export type Trabajo = { id: string; nombre: string; hecho: boolean };
 export type ItemChecklist = { id: string; categoria: string; nombre: string; estado: EstadoItem; nota: string };
@@ -48,11 +54,14 @@ export type Archivo = {
   nota: string;
   creado: string;
 };
+/** Daño marcado sobre el dibujo del carro. `x` e `y` van de 0 a 1. */
+export type Golpe = { id: string; tipo: TipoGolpe; x: number; y: number; nota: string };
 export type Evento = { id: string; estado: Estado; creado: string };
 
 export type OrdenDetalle = Orden & {
   trabajos: Trabajo[];
   checklist: ItemChecklist[];
+  golpes: Golpe[];
   archivos: Archivo[];
   eventos: Evento[];
 };
@@ -63,6 +72,7 @@ export type NuevaOrden = {
   titulo: string;
   descripcion: string;
   entregaEstimada: string | null;
+  kilometraje: number | null;
   trabajos: string[];
 };
 
@@ -104,6 +114,10 @@ export interface Repo {
   marcarTrabajo(id: string, hecho: boolean): Promise<void>;
   agregarTrabajo(ordenId: string, nombre: string): Promise<void>;
   actualizarItem(id: string, d: { estado: EstadoItem; nota: string }): Promise<void>;
+  guardarRevision(ordenId: string, d: Revision): Promise<void>;
+  agregarGolpe(ordenId: string, g: Omit<Golpe, 'id'>): Promise<void>;
+  anotarGolpe(id: string, nota: string): Promise<void>;
+  borrarGolpe(id: string): Promise<void>;
   subirArchivo(ordenId: string, modulo: Modulo, a: ArchivoLocal, nota: string): Promise<void>;
   borrarArchivo(id: string): Promise<void>;
 

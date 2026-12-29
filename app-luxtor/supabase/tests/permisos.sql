@@ -38,6 +38,11 @@ insert into public.orden_archivos (orden_id, modulo, tipo, ruta) select id, 'ava
 insert into storage.objects (bucket_id, name) select 'ordenes', id || '/a.jpg' from public.ordenes;
 insert into storage.objects (bucket_id, name) values ('ordenes', 'vehiculos/10000000-0000-0000-0000-000000000001/f.jpg'), ('ordenes', 'raro');
 update public.ordenes set estado = 'en_proceso' where id = current_setting('t.o1')::uuid;
+insert into public.orden_golpes (orden_id, tipo, x, y) select id, 'rayon', 0.5, 0.5 from public.ordenes;
+select pg_temp.debe_fallar($$insert into public.orden_golpes (orden_id, tipo, x, y) values (current_setting('t.o1')::uuid, 'rayon', 2, 0)$$, 'una marca fuera del dibujo');
+select public.crear_orden('10000000-0000-0000-0000-000000000002', null, 'Km', '', null, array['x'], '[]', 85000);
+select pg_temp.es($$select kilometraje::text from public.ordenes where titulo = 'Km'$$, '85000', 'se guarda el kilometraje');
+delete from public.ordenes where titulo = 'Km';
 select pg_temp.es($$select count(*)::text from public.orden_eventos$$, '3', 'el historial se escribe solo');
 select set_config('t.cod', codigo, false) from public.vehiculos where placa = 'P123ABC';
 
@@ -51,6 +56,9 @@ select pg_temp.es($$select count(*)::text from public.ordenes$$, '1', 'cliente v
 select pg_temp.es($$select count(*)::text from public.orden_trabajos$$, '2', 'cliente ve sus trabajos');
 select pg_temp.es($$select count(*)::text from public.orden_checklist$$, '1', 'cliente ve su checklist');
 select pg_temp.es($$select count(*)::text from public.orden_archivos$$, '1', 'cliente ve solo sus archivos');
+select pg_temp.es($$select count(*)::text from public.orden_golpes$$, '1', 'cliente ve solo sus golpes');
+select pg_temp.es($$with x as (delete from public.orden_golpes returning 1) select count(*)::text from x$$, '0', 'cliente no borra golpes');
+select pg_temp.debe_fallar($$insert into public.orden_golpes (orden_id, tipo, x, y) values (current_setting('t.o1')::uuid, 'rayon', 0, 0)$$, 'que un cliente marque golpes');
 select pg_temp.es($$select count(*)::text from public.orden_eventos$$, '2', 'cliente ve solo su historial');
 select pg_temp.es($$select count(*)::text from storage.objects$$, '2', 'cliente descarga solo sus archivos');
 select pg_temp.es($$select count(*)::text from public.perfiles$$, '1', 'cliente no ve otros perfiles');
@@ -74,6 +82,7 @@ select pg_temp.es($$select count(*)::text from public.perfiles$$, '3', 'el perfi
 
 set role anon; set request.uid = '';
 select pg_temp.debe_fallar($$select * from public.vehiculos$$, 'leer sin sesión');
+select pg_temp.debe_fallar($$select * from public.orden_golpes$$, 'leer golpes sin sesión');
 select pg_temp.debe_fallar($$select public.reclamar_vehiculo('P999ZZZ','x')$$, 'reclamar sin sesión');
 reset role;
 \echo TODOS LOS PERMISOS OK

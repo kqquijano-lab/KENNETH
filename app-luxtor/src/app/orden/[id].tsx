@@ -2,13 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { ESTADOS, ESTADOS_ITEM, MODULOS, nombreEstado } from '../../lib/catalogo';
+import { ESTADOS, ESTADOS_ITEM, MODULOS } from '../../lib/catalogo';
 import { repo } from '../../lib/repo';
 import { esPersonal, useSesion } from '../../lib/sesion';
 import type { Estado, ItemChecklist, OrdenDetalle } from '../../lib/tipos';
-import { fecha, numeroOrden, useAccion, useCarga, whatsapp } from '../../lib/util';
+import { mensajeAvance } from '../../lib/mensajes';
+import { fecha, km, numeroOrden, useAccion, useCarga, whatsapp, type Guardar } from '../../lib/util';
 import { Archivos } from '../../ui/Archivos';
 import { Boton, Campo, Cargando, Chip, Chips, nombreCarro, Pantalla, Placa, T, Tarjeta } from '../../ui/base';
+import { MapaGolpes } from '../../ui/MapaGolpes';
+import { ProximaRevision } from '../../ui/ProximaRevision';
 import { RutaCompleta } from '../../ui/Ruta';
 import { C, colorEstado } from '../../ui/tema';
 
@@ -57,8 +60,6 @@ export default function PantallaOrden() {
   );
 }
 
-type Guardar = (f: () => Promise<unknown>) => Promise<boolean>;
-
 function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal: boolean; ocupado: boolean; guardar: Guardar }) {
   const [nuevo, setNuevo] = useState('');
   const hechos = o.trabajos.filter((t) => t.hecho).length;
@@ -68,6 +69,7 @@ function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal:
     <>
       <Tarjeta>
         <RutaCompleta estado={o.estado} eventos={o.eventos} />
+        {o.kilometraje !== null ? <T v="suave">Kilometraje al ingresar: {km(o.kilometraje)}</T> : null}
         {o.entregaEstimada && o.estado !== 'entregado' ? <T>Entrega estimada: {fecha(o.entregaEstimada)}</T> : null}
       </Tarjeta>
 
@@ -78,9 +80,8 @@ function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal:
             {ESTADOS.map((e) => <Chip key={e.id} titulo={e.nombre} color={colorEstado[e.id]} activo={o.estado === e.id} onPress={() => cambiar(e.id)} />)}
           </Chips>
           {o.vehiculo.clienteTelefono ? (
-            <Boton titulo="Avisar al cliente" tipo="linea" icono="logo-whatsapp" onPress={() => whatsapp(o.vehiculo.clienteTelefono,
-              `Hola${o.vehiculo.clienteNombre ? ` ${o.vehiculo.clienteNombre}` : ''}, tu ${nombreCarro(o.vehiculo)} está en la etapa: ${nombreEstado(o.estado)}. Mira los detalles en la app de Luxtor.`)} />
-          ) : null}
+            <Boton titulo="Enviar avance por WhatsApp" tipo="linea" icono="logo-whatsapp" onPress={() => whatsapp(o.vehiculo.clienteTelefono, mensajeAvance(o))} />
+          ) : <T v="suave">Agrega el teléfono del cliente en los datos del vehículo para enviarle avances por WhatsApp.</T>}
         </Tarjeta>
       ) : null}
 
@@ -112,6 +113,7 @@ function Resumen({ o, personal, ocupado, guardar }: { o: OrdenDetalle; personal:
         ) : null}
         {o.descripcion ? <T v="suave">{o.descripcion}</T> : null}
       </Tarjeta>
+      <ProximaRevision orden={o} editable={personal} ocupado={ocupado} guardar={guardar} />
       <Boton titulo="Ver datos del vehículo" tipo="linea" icono="car-sport-outline" onPress={() => router.push(`/vehiculo/${o.vehiculoId}`)} />
     </>
   );
@@ -125,6 +127,7 @@ function Checklist({ o, personal, guardar }: { o: OrdenDetalle; personal: boolea
   const revisados = o.checklist.filter((c) => c.estado !== 'pendiente').length;
   return (
     <>
+      <MapaGolpes orden={o} editable={personal} guardar={guardar} />
       <T v="suave">Cómo recibimos tu carro. {revisados} de {o.checklist.length} puntos revisados.</T>
       {categorias.map((cat) => (
         <Tarjeta key={cat}>

@@ -1,4 +1,4 @@
-import type { Estado, EstadoItem, Modulo, Sucursal } from './tipos';
+import type { Estado, EstadoItem, Modulo, Sucursal, TipoGolpe } from './tipos';
 
 export const ESTADOS: { id: Estado; nombre: string; detalle: string }[] = [
   { id: 'recibido', nombre: 'Recibido', detalle: 'Tu carro ya está en el taller.' },
@@ -22,6 +22,22 @@ export const ESTADOS_ITEM: { id: EstadoItem; nombre: string }[] = [
   { id: 'detalle', nombre: 'Con detalle' },
   { id: 'na', nombre: 'No aplica' },
 ];
+
+/** Daños que se marcan sobre el dibujo del carro al recibirlo. */
+export const GOLPES: { id: TipoGolpe; nombre: string; color: string }[] = [
+  { id: 'rayon', nombre: 'Rayón', color: '#ffd166' },
+  { id: 'golpe', nombre: 'Golpe', color: '#ef8027' },
+  { id: 'quebrado', nombre: 'Quebrado', color: '#ff6b7a' },
+  { id: 'falta', nombre: 'Falta pieza', color: '#8fc7ff' },
+];
+/** Parte del dibujo (assets/carro-planos.png) donde cayó una marca. */
+export function zonaGolpe(x: number, y: number) {
+  if (y < 0.29) return 'Lado derecho';
+  if (y > 0.71) return 'Lado izquierdo';
+  if (x < 0.175) return 'Frente';
+  if (x > 0.83) return 'Atrás';
+  return x < 0.38 ? 'Capó' : x > 0.7 ? 'Baúl' : 'Techo';
+}
 
 /** Servicios que se ofrecen al crear una orden y como categorías de la fototeca. */
 export const SERVICIOS = [

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { SERVICIOS } from '../lib/catalogo';
 import { repo } from '../lib/repo';
-import { avisar, enDias, useAccion, useCarga } from '../lib/util';
+import { avisar, enDias, entero, useAccion, useCarga } from '../lib/util';
 import { Boton, Campo, Chip, Chips, nombreCarro, Pantalla, Placa, T, Tarjeta } from '../ui/base';
 
 const PLAZOS = [
@@ -23,6 +23,7 @@ export default function NuevaOrden() {
   const [trabajos, setTrabajos] = useState<string[]>([]);
   const [otro, setOtro] = useState('');
   const [sucursal, setSucursal] = useState('');
+  const [kilometros, setKilometros] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [dias, setDias] = useState<number | null>(null);
   const { ocupado, correr } = useAccion();
@@ -38,6 +39,7 @@ export default function NuevaOrden() {
         titulo: todos.length > 3 ? `${todos.slice(0, 2).join(', ')} y ${todos.length - 2} más` : todos.join(', '),
         descripcion: descripcion.trim(),
         entregaEstimada: dias === null ? null : enDias(dias),
+        kilometraje: entero(kilometros),
         trabajos: todos,
       });
       router.replace(`/orden/${id}`);
@@ -60,6 +62,7 @@ export default function NuevaOrden() {
       </Chips>
       <Campo etiqueta="Otras modificaciones" placeholder="Separadas por coma" value={otro} onChangeText={setOtro} />
       <Campo etiqueta="Notas para el cliente" value={descripcion} onChangeText={setDescripcion} multiline ayuda="El cliente puede leer esto." />
+      <Campo etiqueta="Kilometraje (opcional)" placeholder="85000" value={kilometros} onChangeText={setKilometros} keyboardType="number-pad" maxLength={7} />
       <T v="seccion">Sucursal</T>
       <Chips>
         {datos?.sucursales.map((s) => <Chip key={s.id} titulo={s.nombre} activo={sucursal === s.id} onPress={() => setSucursal(s.id)} />)}

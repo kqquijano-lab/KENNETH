@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CHECKLIST_BASE, SUCURSALES } from './catalogo';
-import type { Archivo, Evento, FotoGaleria, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
-import { enDias, normalizar } from './util';
+import type { Archivo, Evento, FotoGaleria, Golpe, ItemChecklist, Orden, Perfil, Repo, Trabajo, Vehiculo } from './tipos';
+import { enDias, enMeses, normalizar } from './util';
 
 // Datos de ejemplo guardados solo en este teléfono. Se usan mientras no haya servidor conectado.
 type DeOrden<T> = T & { ordenId: string };
@@ -12,6 +12,7 @@ type BD = {
   ordenes: Omit<Orden, 'vehiculo'>[];
   trabajos: DeOrden<Trabajo>[];
   checklist: DeOrden<ItemChecklist>[];
+  golpes: DeOrden<Golpe>[];
   archivos: DeOrden<Archivo>[];
   eventos: DeOrden<Evento>[];
   fototeca: FotoGaleria[];
@@ -19,7 +20,7 @@ type BD = {
 
 export const DEMO_CLIENTE = 'cliente@demo';
 export const DEMO_PERSONAL = 'personal@demo';
-const CLAVE = 'luxtor.demo.v1';
+const CLAVE = 'luxtor.demo.v2';
 let contador = 0;
 const id = () => `${Date.now().toString(36)}${(contador++).toString(36)}`;
 const hace = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -27,6 +28,7 @@ const codigo = () => {
   const l = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   return Array.from({ length: 8 }, () => l[Math.floor(Math.random() * l.length)]).join('');
 };
+const SIN_REVISION = { kilometraje: null, proximaFecha: null, proximaKm: null, proximaNota: '' };
 const listaBase = (ordenId: string, estado: ItemChecklist['estado']) =>
   CHECKLIST_BASE.map((c) => ({ ...c, id: id(), ordenId, estado, nota: '' }));
 
@@ -46,11 +48,13 @@ function semilla(): BD {
     vehiculos: [
       carro({ id: 'v1', clienteId: 'c1', clienteNombre: 'Cliente de ejemplo', placa: 'P123ABC', marca: 'Toyota', linea: 'Hilux', modelo: 2022, color: 'Gris' }),
       carro({ id: 'v2', clienteNombre: 'Otro cliente', placa: 'P456DEF', marca: 'Kia', linea: 'Picanto', modelo: 2026, color: 'Rojo', codigo: 'LUXTR234' }),
+      carro({ id: 'v3', clienteNombre: 'Cliente frecuente', clienteTelefono: '55550000', placa: 'P789GHI', marca: 'Honda', linea: 'Civic', modelo: 2019, color: 'Negro' }),
     ],
     ordenes: [
-      { id: 'o1', numero: 2, vehiculoId: 'v1', sucursalId: 'amatitlan', titulo: 'Iluminación y barra LED', descripcion: 'Neblineras tricolor, barra LED en el techo y luces bajas LED.', estado: 'en_proceso', entregaEstimada: enDias(2), creado: hace(28) },
-      { id: 'o2', numero: 1, vehiculoId: 'v1', sucursalId: 'escuintla', titulo: 'Polarizado completo', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 90) },
-      { id: 'o3', numero: 3, vehiculoId: 'v2', sucursalId: 'amatitlan', titulo: 'Pantalla y car audio', descripcion: '', estado: 'recibido', entregaEstimada: enDias(3), creado: hace(2) },
+      { id: 'o1', numero: 3, vehiculoId: 'v1', sucursalId: 'amatitlan', titulo: 'Iluminación y barra LED', descripcion: 'Neblineras tricolor, barra LED en el techo y luces bajas LED.', estado: 'en_proceso', entregaEstimada: enDias(2), creado: hace(28), ...SIN_REVISION, kilometraje: 85000 },
+      { id: 'o2', numero: 2, vehiculoId: 'v1', sucursalId: 'escuintla', titulo: 'Polarizado completo', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 90), ...SIN_REVISION },
+      { id: 'o3', numero: 4, vehiculoId: 'v2', sucursalId: 'amatitlan', titulo: 'Pantalla y car audio', descripcion: '', estado: 'recibido', entregaEstimada: enDias(3), creado: hace(2), ...SIN_REVISION },
+      { id: 'o4', numero: 1, vehiculoId: 'v3', sucursalId: 'amatitlan', titulo: 'Silvines', descripcion: '', estado: 'entregado', entregaEstimada: null, creado: hace(24 * 200), ...SIN_REVISION, proximaFecha: enMeses(-1), proximaNota: 'Alinear luces' },
     ],
     trabajos: [
       { id: 'w1', ordenId: 'o1', nombre: 'Neblineras', hecho: true },
@@ -61,6 +65,10 @@ function semilla(): BD {
       { id: 'w6', ordenId: 'o3', nombre: 'Car audio', hecho: false },
     ],
     checklist,
+    golpes: [
+      { id: 'g1', ordenId: 'o1', tipo: 'rayon', x: 0.6, y: 0.11, nota: 'Rayón leve en la puerta trasera.' },
+      { id: 'g2', ordenId: 'o1', tipo: 'golpe', x: 0.05, y: 0.62, nota: '' },
+    ],
     archivos: [],
     eventos: [
       { id: 'e1', ordenId: 'o1', estado: 'recibido', creado: hace(28) },
@@ -68,6 +76,7 @@ function semilla(): BD {
       { id: 'e3', ordenId: 'o1', estado: 'en_proceso', creado: hace(20) },
       { id: 'e4', ordenId: 'o2', estado: 'recibido', creado: hace(24 * 90) },
       { id: 'e5', ordenId: 'o2', estado: 'entregado', creado: hace(24 * 89) },
+      { id: 'e7', ordenId: 'o4', estado: 'entregado', creado: hace(24 * 199) },
       { id: 'e6', ordenId: 'o3', estado: 'recibido', creado: hace(2) },
     ],
     fototeca: [],
@@ -174,6 +183,7 @@ export function crearRepoDemo(): Repo {
         vehiculo: buscar(misVehiculos(b), o.vehiculoId),
         trabajos: de(b.trabajos),
         checklist: de(b.checklist),
+        golpes: de(b.golpes),
         archivos: de(b.archivos).reverse(),
         eventos: de(b.eventos),
       });
@@ -182,7 +192,7 @@ export function crearRepoDemo(): Repo {
       cambiar((b) => {
         const { trabajos, ...resto } = d;
         const creado = new Date().toISOString();
-        const o = { ...resto, id: id(), numero: Math.max(0, ...b.ordenes.map((y) => y.numero)) + 1, estado: 'recibido' as const, creado };
+        const o = { ...SIN_REVISION, ...resto, id: id(), numero: Math.max(0, ...b.ordenes.map((y) => y.numero)) + 1, estado: 'recibido' as const, creado };
         b.ordenes.push(o);
         b.trabajos.push(...trabajos.map((nombre) => ({ id: id(), ordenId: o.id, nombre, hecho: false })));
         b.checklist.push(...listaBase(o.id, 'pendiente'));
@@ -199,6 +209,10 @@ export function crearRepoDemo(): Repo {
     marcarTrabajo: (x, hecho) => cambiar((b) => void (buscar(b.trabajos, x).hecho = hecho)),
     agregarTrabajo: (ordenId, nombre) => cambiar((b) => void b.trabajos.push({ id: id(), ordenId, nombre, hecho: false })),
     actualizarItem: (x, d) => cambiar((b) => void Object.assign(buscar(b.checklist, x), d)),
+    guardarRevision: (x, d) => cambiar((b) => void Object.assign(buscar(b.ordenes, x), d)),
+    agregarGolpe: (ordenId, g) => cambiar((b) => void b.golpes.push({ ...g, id: id(), ordenId })),
+    anotarGolpe: (x, nota) => cambiar((b) => void (buscar(b.golpes, x).nota = nota)),
+    borrarGolpe: (x) => cambiar((b) => void (b.golpes = b.golpes.filter((g) => g.id !== x))),
     subirArchivo: (ordenId, modulo, a, nota) =>
       cambiar(
         (b) =>

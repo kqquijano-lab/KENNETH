@@ -117,7 +117,7 @@ export function Campo({ etiqueta, ayuda, style, ...p }: ComponentProps<typeof Te
       <T style={{ fontFamily: F.medio, fontSize: 14 }}>{etiqueta}</T>
       <TextInput
         accessibilityLabel={etiqueta}
-        placeholderTextColor="#8a7fa3"
+        placeholderTextColor="#8f8785"
         {...p}
         style={[s.campo, p.multiline && { minHeight: 90, textAlignVertical: 'top' }, style as StyleProp<TextStyle>]}
       />

@@ -58,6 +58,9 @@ export function useCarga<T>(pedir: () => Promise<T>, clave = '') {
   return { datos, error, cargando, recargar };
 }
 
+/** Hace el cambio, vuelve a cargar y dice si salió bien. */
+export type Guardar = (f: () => Promise<unknown>) => Promise<boolean>;
+
 /** Ejecuta una acción una sola vez a la vez y muestra el error si falla. */
 export function useAccion() {
   const [ocupado, setOcupado] = useState(false);
@@ -97,6 +100,17 @@ export function enDias(n: number) {
   d.setDate(d.getDate() + n);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+export function enMeses(n: number) {
+  const d = new Date();
+  const dia = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + n + 1, 0); // último día del mes de destino
+  d.setDate(Math.min(dia, d.getDate()));
+  return enDias(Math.round((d.getTime() - Date.now()) / 86_400_000));
+}
+/** Lee un número escrito con puntos, comas o espacios. Vacío es null. */
+export const entero = (s: string) => (s.replace(/\D/g, '') ? Number(s.replace(/\D/g, '')) : null);
+export const km = (n: number) => `${String(n).replace(/\B(?=(\d{3})+$)/g, ',')} km`;
 export const numeroOrden = (n: number) => `OT-${String(n).padStart(4, '0')}`;
 
 export async function abrir(url: string) {

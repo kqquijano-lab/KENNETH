@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ESTADOS } from '../../lib/catalogo';
+import { revisionesPendientes } from '../../lib/mensajes';
 import { repo } from '../../lib/repo';
 import type { Estado } from '../../lib/tipos';
 import { useCarga } from '../../lib/util';
@@ -12,9 +13,11 @@ export default function Ordenes() {
   const [filtro, setFiltro] = useState<Estado | 'activas'>('activas');
   const cumple = (e: Estado, f: Estado | 'activas') => (f === 'activas' ? e !== 'entregado' : e === f);
   const lista = datos?.filter((o) => cumple(o.estado, filtro));
+  const revisiones = datos ? revisionesPendientes(datos).length : 0;
   return (
     <Pantalla conTabs titulo="Órdenes de trabajo" error={error} cargando={cargando} onRecargar={recargar}>
       <Boton titulo="Recibir un carro" icono="add" onPress={() => router.push('/editar-vehiculo')} />
+      <Boton titulo={revisiones ? `Próximas revisiones (${revisiones})` : 'Próximas revisiones'} tipo="linea" icono="calendar-outline" onPress={() => router.push('/revisiones')} />
       <Chips>
         {[{ id: 'activas' as const, nombre: 'En taller' }, ...ESTADOS].map((e) => {
           const n = datos?.filter((o) => cumple(o.estado, e.id)).length ?? 0;

@@ -3,7 +3,7 @@
     "name": "Luxtor",
     "slug": "luxtor",
     "scheme": "luxtor",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -17,6 +17,7 @@
     },
     "android": {
       "package": "gt.luxtor.app",
+      "versionCode": 2,
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
         "backgroundColor": "#070607",

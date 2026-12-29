@@ -73,6 +73,10 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
     estado: f.estado,
     entregaEstimada: f.entrega_estimada,
     creado: f.creado,
+    kilometraje: f.kilometraje,
+    proximaFecha: f.proxima_fecha,
+    proximaKm: f.proxima_km,
+    proximaNota: f.proxima_nota,
     vehiculo: aVehiculo(f.vehiculos, urls),
   });
 
@@ -195,7 +199,7 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
       const f: Fila = dato(
         await sb
           .from('ordenes')
-          .select('*, vehiculos(*), orden_trabajos(*), orden_checklist(*), orden_archivos(*), orden_eventos(*)')
+          .select('*, vehiculos(*), orden_trabajos(*), orden_checklist(*), orden_golpes(*), orden_archivos(*), orden_eventos(*)')
           .eq('id', id)
           .single(),
       );
@@ -208,6 +212,7 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
         ...aOrden(f, urls),
         trabajos: f.orden_trabajos.sort(porPosicion),
         checklist: f.orden_checklist.sort(porPosicion),
+        golpes: f.orden_golpes.sort((a: Fila, b: Fila) => a.creado.localeCompare(b.creado)),
         archivos: f.orden_archivos
           .sort((a: Fila, b: Fila) => b.creado.localeCompare(a.creado))
           .map((a: Fila) => ({ ...a, url: urls.get(a.ruta) ?? '' })),
@@ -224,6 +229,7 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
           p_entrega: d.entregaEstimada,
           p_trabajos: d.trabajos,
           p_checklist: CHECKLIST_BASE,
+          p_kilometraje: d.kilometraje,
         }),
       );
     },
@@ -238,6 +244,23 @@ export function crearRepoSupabase(url: string, llave: string): Repo {
     },
     async actualizarItem(id, d) {
       ok(await sb.from('orden_checklist').update(d).eq('id', id));
+    },
+    async guardarRevision(id, d) {
+      ok(
+        await sb
+          .from('ordenes')
+          .update({ kilometraje: d.kilometraje, proxima_fecha: d.proximaFecha, proxima_km: d.proximaKm, proxima_nota: d.proximaNota })
+          .eq('id', id),
+      );
+    },
+    async agregarGolpe(orden_id, g) {
+      ok(await sb.from('orden_golpes').insert({ orden_id, ...g }));
+    },
+    async anotarGolpe(id, nota) {
+      ok(await sb.from('orden_golpes').update({ nota }).eq('id', id));
+    },
+    async borrarGolpe(id) {
+      ok(await sb.from('orden_golpes').delete().eq('id', id));
     },
     async subirArchivo(orden_id, modulo, a, nota) {
       await subirYGuardar('ordenes', `${orden_id}/`, a, (ruta) =>
